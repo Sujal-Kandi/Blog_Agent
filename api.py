@@ -454,7 +454,7 @@ def validate_inputs(topic: str, audience: str) -> None:
         raise HTTPException(status_code=422, detail=result["message"])
 
     if result["decision"] == "REVIEW":
-        raise HTTPException(status_code=200, detail={
+        raise HTTPException(status_code=422, detail={
             "status":  "review",
             "field":   result["field"],
             "message": result["message"],

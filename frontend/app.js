@@ -168,28 +168,28 @@ async function generateBlog() {
 
     if (!response.ok) {
       const errData = await response.json().catch(() => ({}));
-      const errMsg = errData.detail || 'Something went wrong. Please try again.';
+      const detail = errData.detail;
+      // REVIEW decision — API wants clarification, not a hard error
+      if (detail && typeof detail === 'object' && detail.status === 'review') {
+        clearProgressTimers();
+        hide('progressSection');
+        show('formSection');
+        btn.disabled = false;
+        document.getElementById('btnText').textContent = 'Generate Blog';
+        const field = detail.field || 'topic';
+        const inputEl = document.getElementById(field === 'audience' ? 'audienceInput' : 'topicInput');
+        if (inputEl) {
+          inputEl.style.borderColor = '#f59e0b';
+          setTimeout(() => inputEl.style.borderColor = '', 3000);
+          inputEl.focus();
+        }
+        alert(detail.message || 'Could you clarify your input?');
+        return;
+      }
+      const errMsg = (typeof detail === 'string' ? detail : detail?.message) || 'Something went wrong. Please try again.';
       throw new Error(errMsg);
     }
     const data = await response.json();
-
-    // REVIEW decision — API returned 200 but wants clarification from user
-    if (data && data.status === 'review') {
-      clearProgressTimers();
-      hide('progressSection');
-      show('formSection');
-      btn.disabled = false;
-      document.getElementById('btnText').textContent = 'Generate Blog';
-      const field = data.field || 'topic';
-      const inputEl = document.getElementById(field === 'audience' ? 'audienceInput' : 'topicInput');
-      if (inputEl) {
-        inputEl.style.borderColor = '#f59e0b';
-        setTimeout(() => inputEl.style.borderColor = '', 3000);
-        inputEl.focus();
-      }
-      alert(data.message || 'Could you clarify your input?');
-      return;
-    }
 
     for (let i = 1; i <= 9; i++) setStep(i, 'done');
 

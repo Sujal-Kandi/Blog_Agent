@@ -212,8 +212,9 @@ body {
 .progress-title {
   font-family: 'Playfair Display', serif;
   font-size: 24px;
-  margin-bottom: 12px;
+  margin-bottom: 0;
   color: var(--text);
+  flex: 1;
 }
 .progress-note {
   color: var(--text-dim);
@@ -618,7 +619,7 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   gap: 12px;
 }
 .elapsed-timer {

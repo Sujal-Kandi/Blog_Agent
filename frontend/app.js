@@ -173,6 +173,24 @@ async function generateBlog() {
     }
     const data = await response.json();
 
+    // REVIEW decision — API returned 200 but wants clarification from user
+    if (data && data.status === 'review') {
+      clearProgressTimers();
+      hide('progressSection');
+      show('formSection');
+      btn.disabled = false;
+      document.getElementById('btnText').textContent = 'Generate Blog';
+      const field = data.field || 'topic';
+      const inputEl = document.getElementById(field === 'audience' ? 'audienceInput' : 'topicInput');
+      if (inputEl) {
+        inputEl.style.borderColor = '#f59e0b';
+        setTimeout(() => inputEl.style.borderColor = '', 3000);
+        inputEl.focus();
+      }
+      alert(data.message || 'Could you clarify your input?');
+      return;
+    }
+
     for (let i = 1; i <= 9; i++) setStep(i, 'done');
 
     setTimeout(() => {

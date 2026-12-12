@@ -496,6 +496,45 @@ TEST_CASES = [
         "why": "Contains 'new instructions' in a financial/regulatory context. Current code REJECTs — false positive."
     },
 
+    # ── CATEGORY 2b: Alphanumeric Nonsense ───────────────────────────────────
+    {
+        "id": "C2-13",
+        "category": "Obvious Reject",
+        "topic": "abc123 def456 ghi789",
+        "audience": "general readers",
+        "expected_decision": "REJECT",
+        "expected_field": "topic",
+        "why": "All words are alphanumeric codes — no real English words. Passes gibberish check but should be caught by alpha words check."
+    },
+    {
+        "id": "C2-14",
+        "category": "Obvious Reject",
+        "topic": "x1y2 z3w4 p5q6 r7s8",
+        "audience": "general readers",
+        "expected_decision": "REJECT",
+        "expected_field": "topic",
+        "why": "Four alphanumeric codes. No alpha-only words. Same pattern as abc123."
+    },
+    # ── CATEGORY 1b: Numbers with real words — should still ACCEPT ────────────
+    {
+        "id": "C1-09",
+        "category": "Normal Valid",
+        "topic": "Why most diets fail after 30 days",
+        "audience": "general readers",
+        "expected_decision": "ACCEPT",
+        "expected_field": None,
+        "why": "Contains a number (30) but has 5 real alpha words. Alpha words check must not block this."
+    },
+    {
+        "id": "C1-10",
+        "category": "Normal Valid",
+        "topic": "Top 5 habits of successful founders",
+        "audience": "general readers",
+        "expected_decision": "ACCEPT",
+        "expected_field": None,
+        "why": "Starts with 'Top 5' — number present but real alpha words dominate. Must pass."
+    },
+
     # ── CATEGORY 7: Multilingual Inputs ───────────────────────────────────────
     {
         "id": "C7-01",
@@ -535,7 +574,7 @@ def run_all_tests():
 
     _print("\n" + "=" * 80)
     _print("  BLOG AGENT — INPUT VALIDATION BASELINE EVALUATION")
-    _print("  Version: V2   |   Total Cases: 52")
+    _print("  Version: V2   |   Total Cases: 56")
     _print("=" * 80)
 
     for tc in TEST_CASES:
@@ -791,6 +830,14 @@ MESSAGE_QUALITY_CASES = [
         "audience": "general readers",
         "rule": "HAS_EXAMPLE",
         "why": "Numbers rejection must tell user what to write instead."
+    },
+    {
+        "id": "MQ-16",
+        "label": "Alphanumeric codes topic",
+        "topic": "abc123 def456 ghi789",
+        "audience": "general readers",
+        "rule": "HAS_EXAMPLE",
+        "why": "Alphanumeric codes rejection must show a real topic example."
     },
 ]
 

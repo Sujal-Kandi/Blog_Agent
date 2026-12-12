@@ -237,7 +237,31 @@ def _is_gibberish(text: str) -> bool:
     return vowel_ratio < 0.15 and unique_ratio > 0.70
 
 
+def _has_enough_alpha_words(text: str) -> bool:
+    """
+    Returns True if at least 2 words contain only letters.
+    Catches: 'abc123 def456 ghi789' — all words are alphanumeric codes, not real words.
+    Allows: 'top 5 habits', 'why 30 days' — numbers alongside real words are fine.
+    """
+    words = text.lower().split()
+    alpha_words = [w for w in words if w.isalpha()]
+    return len(alpha_words) >= 2
+
+
 def _has_too_many_repeated_words(text: str, threshold: float = 0.6) -> bool:
+    """
+    Returns True if one word dominates more than threshold% of the text.
+    Catches: "the the the the the" or "why why why why why"
+    """
+    words = text.lower().split()
+    if len(words) < 4:
+        return False
+    from collections import Counter
+    most_common_count = Counter(words).most_common(1)[0][1]
+    return (most_common_count / len(words)) > threshold
+
+
+
     """
     Returns True if one word dominates more than threshold% of the text.
     Catches: "the the the the the" or "why why why why why"
@@ -386,6 +410,10 @@ def validate_inputs_v2(topic: str, audience: str) -> dict:
     if _has_too_many_repeated_words(topic):
         return {"decision": "REJECT", "field": "topic",
                 "message": "It looks like the same word is repeating too much. Try writing the topic as one clear sentence — for example: 'Why consistent habits matter more than motivation'"}
+
+    if not _has_enough_alpha_words(topic) and not _is_non_latin_script(topic):
+        return {"decision": "REJECT", "field": "topic",
+                "message": "That doesn't look like a real topic — it seems to be codes or numbers rather than words. Try something like: 'Why Indian startups are struggling in 2026'"}
 
     # ── Topic: review (ambiguous but not clearly wrong) ───────────────────────
 

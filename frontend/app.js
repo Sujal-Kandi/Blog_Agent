@@ -159,11 +159,13 @@ function startElapsedTimer() {
   _elapsedSeconds = 0;
   const timerEl = document.getElementById('elapsedTimer');
   if (timerEl) timerEl.textContent = '0:00';
-  _elapsedInterval = setInterval(() => {
+  if (_elapsedInterval) clearInterval(_elapsedInterval);
+  _elapsedInterval = setInterval(function() {
     _elapsedSeconds++;
     const m = Math.floor(_elapsedSeconds / 60);
     const s = String(_elapsedSeconds % 60).padStart(2, '0');
-    if (timerEl) timerEl.textContent = `${m}:${s}`;
+    const el = document.getElementById('elapsedTimer');
+    if (el) el.textContent = m + ':' + s;
   }, 1000);
 }
 
@@ -220,7 +222,9 @@ async function generateBlog() {
   show('progressSection');
   startElapsedTimer();
 
-  clearProgressTimers();
+  // Clear only step timers — not the elapsed timer
+  progressTimers.forEach(clearTimeout);
+  progressTimers = [];
   // Step timings spread across ~420s (7 min) to match actual pipeline duration
   const stepTimings = [0, 8000, 20000, 45000, 70000, 120000, 200000, 300000, 370000];
   stepTimings.forEach((delay, i) => {

@@ -47,7 +47,38 @@ function updateAudiencePlaceholder(topic) {
 }
 
 
-// Wake up Render on page load
+// ── Field error helpers ───────────────────────────────────────────────────────
+
+function showFieldError(field, message) {
+  const inputId  = field === 'audience' ? 'audienceInput' : 'topicInput';
+  const errorId  = field === 'audience' ? 'audienceError' : 'topicError';
+  const inputEl  = document.getElementById(inputId);
+  const errorEl  = document.getElementById(errorId);
+  if (inputEl)  { inputEl.classList.remove('review'); inputEl.classList.add('error'); }
+  if (errorEl)  { errorEl.textContent = message; errorEl.classList.remove('hidden', 'field-review'); errorEl.classList.add('field-error'); }
+  if (inputEl)  { inputEl.focus(); }
+}
+
+function showFieldReview(field, message) {
+  const inputId  = field === 'audience' ? 'audienceInput' : 'topicInput';
+  const errorId  = field === 'audience' ? 'audienceError' : 'topicError';
+  const inputEl  = document.getElementById(inputId);
+  const errorEl  = document.getElementById(errorId);
+  if (inputEl)  { inputEl.classList.remove('error'); inputEl.classList.add('review'); }
+  if (errorEl)  { errorEl.textContent = message; errorEl.classList.remove('hidden', 'field-error'); errorEl.classList.add('field-review'); }
+  if (inputEl)  { inputEl.focus(); }
+}
+
+function clearFieldErrors() {
+  ['topicInput', 'audienceInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('error', 'review'); }
+  });
+  ['topicError', 'audienceError'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = ''; el.classList.add('hidden'); el.classList.remove('field-error', 'field-review'); }
+  });
+}
 fetch(`${API_URL}/docs`).catch(() => {});
 
 // Re-enable generate button on load — guards against stuck state after refresh
@@ -66,6 +97,17 @@ window.addEventListener('load', () => {
   if (topicInput) {
     topicInput.addEventListener('input', () => {
       updateAudiencePlaceholder(topicInput.value.trim());
+      topicInput.classList.remove('error', 'review');
+      const err = document.getElementById('topicError');
+      if (err) { err.textContent = ''; err.classList.add('hidden'); }
+    });
+  }
+  const audienceInput = document.getElementById('audienceInput');
+  if (audienceInput) {
+    audienceInput.addEventListener('input', () => {
+      audienceInput.classList.remove('error', 'review');
+      const err = document.getElementById('audienceError');
+      if (err) { err.textContent = ''; err.classList.add('hidden'); }
     });
   }
 });
@@ -92,6 +134,7 @@ function clearProgressTimers() {
 
 function resetForm() {
   clearProgressTimers();
+  clearFieldErrors();
   hide('outputSection');
   hide('progressSection');
   show('formSection');
@@ -104,10 +147,10 @@ async function generateBlog() {
   const topic = document.getElementById('topicInput').value.trim();
   let audience = document.getElementById('audienceInput').value.trim();
 
+  clearFieldErrors();
+
   if (!topic) {
-    document.getElementById('topicInput').focus();
-    document.getElementById('topicInput').style.borderColor = '#ef4444';
-    setTimeout(() => document.getElementById('topicInput').style.borderColor = '', 2000);
+    showFieldError('topic', 'We need a topic to get started. Try something like: \'Why Indian startups are struggling in 2026\'');
     return;
   }
 
@@ -176,14 +219,7 @@ async function generateBlog() {
         show('formSection');
         btn.disabled = false;
         document.getElementById('btnText').textContent = 'Generate Blog';
-        const field = detail.field || 'topic';
-        const inputEl = document.getElementById(field === 'audience' ? 'audienceInput' : 'topicInput');
-        if (inputEl) {
-          inputEl.style.borderColor = '#f59e0b';
-          setTimeout(() => inputEl.style.borderColor = '', 3000);
-          inputEl.focus();
-        }
-        alert(detail.message || 'Could you clarify your input?');
+        showFieldReview(detail.field || 'topic', detail.message || 'Could you clarify your input?');
         return;
       }
       const errMsg = (typeof detail === 'string' ? detail : detail?.message) || 'Something went wrong. Please try again.';
@@ -208,9 +244,9 @@ async function generateBlog() {
     btn.disabled = false;
     document.getElementById('btnText').textContent = 'Generate Blog';
     if (err.name === 'AbortError') {
-      alert('Request timed out. The blog is still generating on the server — please wait 30 seconds and try again.');
+      showFieldError('topic', 'Request timed out. The blog may still be generating on the server — please wait 30 seconds and try again.');
     } else {
-      alert(err.message || 'Something went wrong. Please try again.');
+      showFieldError('topic', err.message || 'Something went wrong. Please try again.');
     }
   }
 }

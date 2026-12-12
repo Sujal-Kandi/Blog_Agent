@@ -566,6 +566,29 @@ body {
 /* Utilities */
 .hidden { display: none !important; }
 
+.field-error {
+  font-size: 13px;
+  color: #f87171;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.field-review {
+  font-size: 13px;
+  color: #f59e0b;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.input.error   { border-color: #f87171; }
+.input.review  { border-color: #f59e0b; }
+
+.btn-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
 /* Footer */
 .footer {
   border-top: 1px solid var(--border);

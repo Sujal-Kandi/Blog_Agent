@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blog Writer Agent</title>
+  <title>BlogAgent — Research-first AI blog writing</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111111'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='%23c9a96e'>✦</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -39,8 +40,12 @@
               id="topicInput"
               class="input"
               placeholder="e.g. Why most diets fail in the first 30 days"
+              maxlength="300"
             />
-            <p class="field-error hidden" id="topicError"></p>
+            <div class="input-footer">
+              <p class="field-error hidden" id="topicError"></p>
+              <span class="char-counter" id="topicCounter">0 / 300</span>
+            </div>
           </div>
 
           <div class="form-group">
@@ -80,8 +85,11 @@
       <!-- Progress -->
       <section class="progress-section hidden" id="progressSection">
         <div class="progress-card">
-          <h2 class="progress-title">Writing your blog...</h2>
-          <p class="progress-note">This progress list is an estimate, not live pipeline status. Quality scoring can trigger up to three rewrite cycles and may take several minutes, so please keep this tab open.</p>
+          <div class="progress-header">
+            <h2 class="progress-title" id="progressTitle">Planning the blog...</h2>
+            <span class="elapsed-timer" id="elapsedTimer">0:00</span>
+          </div>
+          <p class="progress-note">This is an estimate — quality scoring can trigger rewrite cycles. Keep this tab open.</p>
           <div class="steps" id="stepsList">
             <div class="step" id="step1"><span class="step-dot"></span><span class="step-label">Planning the blog</span></div>
             <div class="step" id="step2"><span class="step-dot"></span><span class="step-label">Analyzing competitor gap</span></div>
@@ -110,12 +118,17 @@
         <!-- Blog Content -->
         <article class="blog-article" id="blogContent"></article>
 
+        <div class="output-actions-bottom">
+          <button class="action-btn" onclick="resetForm()">← Write Another Blog</button>
+          <button class="action-btn primary" onclick="downloadPDF()">Download PDF</button>
+        </div>
+
       </section>
 
     </main>
 
     <footer class="footer">
-      <p>Built with LangChain · Groq · Tavily · Python</p>
+      <p>Built with LangChain · Groq · Tavily · Python &nbsp;·&nbsp; <a href="https://github.com/Sujal-Kandi/Blog_Agent" target="_blank" rel="noopener" class="footer-link">GitHub</a></p>
     </footer>
 
   </div>

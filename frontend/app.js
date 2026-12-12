@@ -1,7 +1,21 @@
 const API_URL = 'https://blog-agent-699e.onrender.com';
 let selectedLength = 'medium';
 let progressTimers = [];
-let _lastTopic = ''; // store topic so PDF filename survives resetForm()
+let _lastTopic = '';
+let _elapsedInterval = null;
+let _elapsedSeconds = 0;
+
+const STEP_LABELS = [
+  "Planning the blog...",
+  "Analyzing competitor gap...",
+  "Researching the topic...",
+  "Extracting verified facts...",
+  "Writing first draft...",
+  "Critiquing and rewriting...",
+  "Generating SEO and scoring...",
+  "Removing clichés and citations...",
+  "Preparing the final blog..."
+]; // store topic so PDF filename survives resetForm()
 
 // ── Audience inference ────────────────────────────────────────────────────────
 // Maps topic keywords to a sensible default audience + placeholder example.
@@ -100,6 +114,15 @@ window.addEventListener('load', () => {
       topicInput.classList.remove('error', 'review');
       const err = document.getElementById('topicError');
       if (err) { err.textContent = ''; err.classList.add('hidden'); }
+      // Character counter
+      const counter = document.getElementById('topicCounter');
+      if (counter) {
+        const len = topicInput.value.length;
+        counter.textContent = `${len} / 300`;
+        counter.classList.remove('warn', 'limit');
+        if (len >= 290) counter.classList.add('limit');
+        else if (len >= 250) counter.classList.add('warn');
+      }
     });
   }
   const audienceInput = document.getElementById('audienceInput');
@@ -125,11 +148,34 @@ function setStep(n, status) {
   const step = document.getElementById(`step${n}`);
   if (!step) return;
   step.className = 'step ' + status;
+  // Update dynamic heading to current active step
+  if (status === 'active') {
+    const titleEl = document.getElementById('progressTitle');
+    if (titleEl && STEP_LABELS[n - 1]) titleEl.textContent = STEP_LABELS[n - 1];
+  }
+}
+
+function startElapsedTimer() {
+  _elapsedSeconds = 0;
+  const timerEl = document.getElementById('elapsedTimer');
+  if (timerEl) timerEl.textContent = '0:00';
+  _elapsedInterval = setInterval(() => {
+    _elapsedSeconds++;
+    const m = Math.floor(_elapsedSeconds / 60);
+    const s = String(_elapsedSeconds % 60).padStart(2, '0');
+    if (timerEl) timerEl.textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function stopElapsedTimer() {
+  clearInterval(_elapsedInterval);
+  _elapsedInterval = null;
 }
 
 function clearProgressTimers() {
   progressTimers.forEach(clearTimeout);
   progressTimers = [];
+  stopElapsedTimer();
 }
 
 function resetForm() {
@@ -140,6 +186,10 @@ function resetForm() {
   show('formSection');
   document.getElementById('topicInput').value = '';
   document.getElementById('audienceInput').value = '';
+  const counter = document.getElementById('topicCounter');
+  if (counter) { counter.textContent = '0 / 300'; counter.classList.remove('warn', 'limit'); }
+  const titleEl = document.getElementById('progressTitle');
+  if (titleEl) titleEl.textContent = 'Planning the blog...';
   for (let i = 1; i <= 9; i++) setStep(i, '');
 }
 
@@ -168,6 +218,7 @@ async function generateBlog() {
 
   hide('formSection');
   show('progressSection');
+  startElapsedTimer();
 
   clearProgressTimers();
   // Step timings spread across ~420s (7 min) to match actual pipeline duration

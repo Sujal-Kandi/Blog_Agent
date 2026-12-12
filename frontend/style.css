@@ -566,7 +566,54 @@ body {
 /* Utilities */
 .hidden { display: none !important; }
 
-.field-error {
+.footer-link {
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-link:hover { color: var(--accent2); }
+
+/* Input footer row — error message left, char counter right */
+.input-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-height: 20px;
+  margin-top: 6px;
+}
+.char-counter {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  margin-left: auto;
+  transition: color 0.2s;
+}
+.char-counter.warn  { color: #f59e0b; }
+.char-counter.limit { color: #f87171; }
+
+/* Progress header row */
+.progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 12px;
+}
+.elapsed-timer {
+  font-size: 13px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Bottom output actions */
+.output-actions-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+}
   font-size: 13px;
   color: #f87171;
   margin-top: 8px;

@@ -186,13 +186,18 @@ function resetForm() {
   hide('outputSection');
   hide('progressSection');
   show('formSection');
-  document.getElementById('topicInput').value = '';
-  document.getElementById('audienceInput').value = '';
+  const topicEl = document.getElementById('topicInput');
+  const audienceEl = document.getElementById('audienceInput');
+  if (topicEl) { topicEl.value = ''; topicEl.blur(); }
+  if (audienceEl) { audienceEl.value = ''; audienceEl.blur(); }
   const counter = document.getElementById('topicCounter');
   if (counter) { counter.textContent = '0 / 300'; counter.classList.remove('warn', 'limit'); }
   const titleEl = document.getElementById('progressTitle');
   if (titleEl) titleEl.textContent = 'Planning the blog...';
+  const btn = document.getElementById('generateBtn');
+  if (btn) { btn.disabled = false; document.getElementById('btnText').textContent = 'Generate Blog'; }
   for (let i = 1; i <= 9; i++) setStep(i, '');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 async function generateBlog() {

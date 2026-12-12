@@ -47,6 +47,7 @@
               class="input"
               placeholder="e.g. Why most diets fail in the first 30 days"
               maxlength="300"
+              autocomplete="off"
             />
             <div class="input-footer">
               <p class="field-error hidden" id="topicError"></p>
@@ -61,6 +62,7 @@
               id="audienceInput"
               class="input"
               placeholder="e.g. People aged 25-40 who keep falling off track"
+              autocomplete="off"
             />
             <p class="field-error hidden" id="audienceError"></p>
           </div>
@@ -113,7 +115,7 @@
       <section class="output-section hidden" id="outputSection">
 
         <div class="output-actions">
-          <button class="action-btn" onclick="resetForm()">← New Blog</button>
+          <button class="action-btn" onclick="resetForm()">← Write New Blog</button>
           <button class="action-btn primary" onclick="downloadPDF()">Download PDF</button>
         </div>
 
@@ -122,11 +124,6 @@
 
         <!-- Blog Content -->
         <article class="blog-article" id="blogContent"></article>
-
-        <div class="output-actions-bottom">
-          <button class="action-btn" onclick="resetForm()">← Write Another Blog</button>
-          <button class="action-btn primary" onclick="downloadPDF()">Download PDF</button>
-        </div>
 
       </section>
 

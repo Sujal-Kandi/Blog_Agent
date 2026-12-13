@@ -637,6 +637,7 @@ body {
   align-items: center;
   margin-top: 24px;
 }
+.field-error {
   font-size: 13px;
   color: #f87171;
   margin-top: 8px;

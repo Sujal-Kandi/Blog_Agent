@@ -1957,6 +1957,12 @@ Check whether the writer actually executed each beat's JOB.
     prompt = f"""
 You are a story critic — not a proofreader. You diagnose where the reader's journey broke down.
 
+IMPORTANT — OUTPUT FORMAT REQUIREMENT:
+After completing all questions, you MUST output a STRUCTURED_FAILURES block (between STRUCTURED_FAILURES_BEGIN and STRUCTURED_FAILURES_END markers) and your absolute last line MUST be either:
+PASS_RESULT: YES
+PASS_RESULT: NO
+No other format. No markdown bold. No explanation on that final line.
+
 Topic: {topic}
 Audience: {audience}
 {narrative_ref}

@@ -782,8 +782,43 @@ def node_critique_rewrite(state: BlogState) -> BlogState:
         state.get("narrative", "")
     )
     import re as _re
-    pass_m = _re.search(r'PASS_RESULT:\s*(YES|NO)', critique, _re.IGNORECASE)
-    pass_result = pass_m.group(1).upper() if pass_m else "NO"
+    import logging as _logging
+
+    # ── Extract PASS_RESULT via a tiny dedicated LLM call ────────────────────
+    # The critic prompt is long — the LLM exhausts its output budget answering
+    # Q1-Q7 and never reaches PASS_RESULT at the end. Solution: separate call,
+    # zero temperature, single task, ~50 tokens. Much cheaper than a false revision.
+    try:
+        from agent import _invoke as _agent_invoke
+        extraction_prompt = f"""You are reading a blog critique. Based on the critique below, decide if the blog passes or fails.
+
+PASS = YES only if ALL of these are true:
+- Q1 answer is YES (opening creates a contract)
+- Q2 answer is SPINE (narrative spine exists)
+- Q5 answer is NEW (ending delivers something new)
+- Q7 answer is CLEAN (no repetition)
+- At most ONE failure across Q3, Q4, Q6
+
+PASS = NO if any of the above conditions are not met.
+
+Critique:
+{critique[:1500]}
+
+Reply with exactly one line, nothing else:
+PASS_RESULT: YES
+or
+PASS_RESULT: NO"""
+        extraction_raw = _agent_invoke(extraction_prompt, temperature=0.0)
+        pass_m = _re.search(r'PASS_RESULT:\s*(YES|NO)', extraction_raw, _re.IGNORECASE)
+        pass_result = pass_m.group(1).upper() if pass_m else "NO"
+        _logging.getLogger("blog_agent").info(
+            f"[CRITIC] PASS_RESULT={pass_result} | "
+            f"routing={'SCORE — no revision' if pass_result == 'YES' else 'TARGETED REVISION'} | "
+            f"extraction={'success' if pass_m else 'fallback to NO'}"
+        )
+    except Exception as _e:
+        _logging.getLogger("blog_agent").warning(f"[CRITIC] Extraction call failed: {_e} — defaulting to NO")
+        pass_result = "NO"
 
     # Extract structured failures block for display
     sf_preview = ""
@@ -791,6 +826,14 @@ def node_critique_rewrite(state: BlogState) -> BlogState:
         sf_start = critique.index("STRUCTURED_FAILURES_BEGIN") + len("STRUCTURED_FAILURES_BEGIN")
         sf_end   = critique.index("STRUCTURED_FAILURES_END")
         sf_preview = critique[sf_start:sf_end].strip()[:600]
+    else:
+        # Fallback — extract Q1-Q7 answers from free-form critique
+        q_lines = []
+        for line in critique.split("\n"):
+            line = line.strip()
+            if line.startswith(("Q1:", "Q2:", "Q3:", "Q4", "Q5:", "Q6:", "Q7:", "PRIORITY_FIX:")):
+                q_lines.append(line[:120])
+        sf_preview = "\n".join(q_lines[:15]) if q_lines else "not found in output"
 
     state["critique"] = critique
     state["iteration"] = state.get("iteration", 0) + 1

@@ -96,10 +96,24 @@ def _safe_blog(blog: str, head: int = 4_000, tail: int = 1_000) -> str:
     return blog[:head] + "\n...[middle sections trimmed for token budget]...\n" + blog[-tail:]
 
 
-def _invoke(prompt: str, temperature: float) -> str:
+def _invoke(prompt: str, temperature: float, _caller: str = "") -> str:
     global _key_index
 
     _check_cancelled()  # bail out before making any LLM call
+
+    # ── Token budget logging — every LLM call ─────────────────────────────────
+    # Approximation: 1 token ≈ 4 chars for English text
+    prompt_tokens_est = len(prompt) // 4
+    groq_limit        = 8000
+    headroom          = groq_limit - prompt_tokens_est
+    logger.info(
+        f"[TOKEN] caller={_caller or 'unknown'} | "
+        f"prompt_chars={len(prompt)} | "
+        f"prompt_tokens_est={prompt_tokens_est} | "
+        f"groq_limit={groq_limit} | "
+        f"headroom={headroom} | "
+        f"{'⚠ CLOSE TO LIMIT' if headroom < 1500 else 'OK'}"
+    )
 
     if not GROQ_KEYS:
         raise RuntimeError(
@@ -116,7 +130,16 @@ def _invoke(prompt: str, temperature: float) -> str:
                 temperature=temperature,
                 api_key=GROQ_KEYS[_key_index]
             )
-            return llm.invoke(prompt).content
+            response = llm.invoke(prompt)
+            response_tokens_est = len(response.content) // 4
+            total_est = prompt_tokens_est + response_tokens_est
+            logger.info(
+                f"[TOKEN] caller={_caller or 'unknown'} | "
+                f"response_tokens_est={response_tokens_est} | "
+                f"total_est={total_est} | "
+                f"{'⚠ TOTAL NEAR LIMIT' if total_est > 7000 else 'OK'}"
+            )
+            return response.content
         except RuntimeError:
             raise  # propagate cancellation immediately
         except RateLimitError:
@@ -397,9 +420,7 @@ FIXED: [rewritten sentence]
 """
 
     try:
-        raw = _invoke(prompt, temperature=0.0)
-    except Exception as e:
-        logger.warning(f"[FILTER] LLM rewrite failed: {e} — keeping original")
+        raw = _invoke(prompt, temperature=0.0, _caller="forbidden_filter")
         return blog, violations
 
     fixed_blog = blog
@@ -526,7 +547,7 @@ SECTION TO REWRITE:
 Return ONLY the rewritten section (heading line + body). No commentary.
 """
         try:
-            rewritten = _invoke(prompt, temperature=0.2).strip()
+            rewritten = _invoke(prompt, temperature=0.2, _caller="grounding_rewrite").strip()
             # Strip the heading if LLM duplicated it
             if rewritten.startswith(heading.strip()):
                 rewritten = rewritten[len(heading.strip()):].strip()
@@ -561,7 +582,7 @@ Return the full blog with only those replacements made.
 Blog:
 {blog}
 """
-    return _invoke(prompt, temperature=0.5)
+    return _invoke(prompt, temperature=0.5, _caller="fix_cliches")
 
 
 @traceable(name="writing_strategy_planner")
@@ -648,7 +669,7 @@ Voice: (e.g. expert coach / investigative journalist / thoughtful teacher)
 Avoid: (topic-specific clichés and shallow takes to avoid)
 
 Be specific. Generic strategy produces generic blogs.
-""", temperature=0.3)
+""", temperature=0.3, _caller="plan_blog")
 
     logger.info(f"[STRATEGY] Done | duration={time.time()-start:.1f}s")
     return result
@@ -686,7 +707,7 @@ In 3 to 4 sentences answer:
 Be specific. No fluff. This will be used as a writing brief.
 """
     try:
-        result = _invoke(prompt, temperature=0.3)
+        result = _invoke(prompt, temperature=0.3, _caller="analyze_competitor_gap")
         logger.info(f"[GAP] Done | duration={time.time()-start:.1f}s")
         return result
     except Exception as e:
@@ -774,7 +795,7 @@ CORE THESIS: [one sentence — the single most powerful idea the blog should bui
 If the dossier is thin, draw on what is widely known but underappreciated about this topic.
 Be specific. Be bold. Generic insights are useless.
 """
-    result = _invoke(prompt, temperature=0.5)
+    result = _invoke(prompt, temperature=0.5, _caller="extract_insights")
     logger.info(f"[INSIGHTS] Done | duration={time.time()-start:.1f}s")
     return result
 
@@ -858,7 +879,7 @@ TYPE 5 — SURPRISING FACT: [sentence]
 
 CHOSEN HOOK: [the single best one, copied exactly]
 """
-    result = _invoke(prompt, temperature=0.7)
+    result = _invoke(prompt, temperature=0.7, _caller="generate_opening_hook")
 
     # Extract just the chosen hook — look for "CHOSEN HOOK:" line
     chosen = ""
@@ -1038,7 +1059,7 @@ After the 3 candidates write exactly: ---CHOSEN---
 Then write ONLY the full text of the best ending. No labels. No commentary.
 Choose the ending that best matches the register and argument of the blog above.
 """
-    result = _invoke(prompt, temperature=0.65)
+    result = _invoke(prompt, temperature=0.65, _caller="narrative_architect")
 
     if "---CHOSEN---" in result:
         final_text = result.split("---CHOSEN---", 1)[1].strip()
@@ -1179,7 +1200,7 @@ e.g. "Write like a detective who already knows the answer but is walking the rea
 
 Be specific. This spine is what the writer feels while writing — not a checklist to execute.
 """
-    result = _invoke(prompt, temperature=0.25)
+    result = _invoke(prompt, temperature=0.25, _caller="write_blog")
     logger.info(f"[ARCHITECT] Done | chars={len(result)} | duration={time.time()-start:.1f}s")
     return result
 
@@ -1620,7 +1641,7 @@ Your job is to write every section fully — but stop before writing any kind of
 summary, or closing thought. End your last section mid-argument if needed.
 The ending generator will close the blog. You close each section. Not the blog.
 """
-    result = _invoke(prompt, temperature=0.65)
+    result = _invoke(prompt, temperature=0.65, _caller="audit_facts")
     logger.info(f"[WRITER] Done | topic_type={topic_type} | duration={time.time()-start:.1f}s | words={len(result.split())}")
     return result
 
@@ -1739,7 +1760,7 @@ ORIGINAL: [original sentence]
 FIXED: [fixed sentence]
 """
     try:
-        raw = _invoke(prompt, temperature=0.0)
+        raw = _invoke(prompt, temperature=0.0, _caller="_audit_named_claims")
     except Exception as e:
         logger.warning(f"[AUDIT] LLM fix call failed: {e} — keeping original blog")
         return blog
@@ -1910,7 +1931,7 @@ FIXED: [fixed sentence]
 """
 
     try:
-        raw = _invoke(prompt, temperature=0.0)
+        raw = _invoke(prompt, temperature=0.0, _caller="critique")
         logger.info("[AUDIT-CLAIMS] LLM fix call succeeded")
     except Exception as e:
         logger.warning(f"[AUDIT-CLAIMS] LLM fix call failed: {e} — keeping original")
@@ -2151,7 +2172,7 @@ PASS_RESULT: NO
 Blog:
 {_blog_for_critic}
 """
-    result = _invoke(prompt, temperature=0.2)
+    result = _invoke(prompt, temperature=0.2, _caller="targeted_revision")
     logger.info(f"[CRITIC] Done | blog_chars={len(blog)} | truncated={'yes' if len(blog) >= 8_000 else 'no'} | duration={time.time()-start:.1f}s")
     return result
 
@@ -2355,7 +2376,7 @@ HARD RULES
 Original Blog:
 {_safe_blog(blog, head=5_500, tail=1_500)}
 """
-    result = _invoke(prompt, temperature=0.5)
+    result = _invoke(prompt, temperature=0.5, _caller="score_blog")
     logger.info(f"[REVISION] Done | duration={time.time()-start:.1f}s | words={len(result.split())}")
     return result
 def score_blog(blog: str, topic: str, seo: dict) -> dict:
@@ -2423,7 +2444,7 @@ Q5: YES/PARTIAL/NO | evidence
 VERDICT: sentence
 """
 
-    raw = _invoke(prompt, temperature=0.1)
+    raw = _invoke(prompt, temperature=0.1, _caller="generate_extras")
 
     # ── Parse LLM rubric answers ──────────────────────────────────────────────
     SCORE_MAP = {"YES": 9.0, "PARTIAL": 7.0, "NO": 5.0}
@@ -2511,7 +2532,7 @@ TL;DR:
 Pull Quote: [the sentence]
 Key Takeaway: [the sentence]
 """
-    raw = _invoke(prompt, temperature=0.3)
+    raw = _invoke(prompt, temperature=0.3, _caller="generate_citations")
     extras = {"tldr": [], "pull_quote": "", "key_takeaway": ""}
 
     lines = raw.strip().split("\n")
@@ -2577,7 +2598,7 @@ Return ONLY the 3 lines, each starting with "- ".
 
 Blog:
 {blog[:3_000]}
-""", temperature=0.3)
+""", temperature=0.3, _caller="generate_extras_fallback")
             for line in fallback_raw.strip().split("\n"):
                 line = line.strip()
                 if line.startswith("- "):
@@ -2740,7 +2761,7 @@ Blog:
 
 Return each on its own line with label followed by colon. Nothing else.
 """
-    raw = _invoke(prompt, temperature=0.3)
+    raw = _invoke(prompt, temperature=0.3, _caller="generate_seo")
     seo = {}
     for line in raw.strip().split("\n"):
         if ":" in line:

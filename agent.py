@@ -2139,6 +2139,11 @@ Q7: CLEAN | REPETITIVE — [if REPETITIVE: section heading and fix direction, on
 PRIORITY_FIX: [the single most important fix, one sentence, specific]
 STRUCTURED_FAILURES_END
 
+Your absolute last line MUST be exactly one of these two — no markdown, no explanation:
+PASS_RESULT: YES
+PASS_RESULT: NO
+(YES only if Q1=YES, Q2=SPINE, Q5=NEW, Q7=CLEAN, and at most one failure in Q3/Q4/Q6)
+
 Blog:
 {_blog_for_critic}
 """

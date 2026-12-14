@@ -36,6 +36,10 @@ from agent import (
 )
 from memory import retrieve_memory, store_memory
 from research_engine import ClaimRegistry
+from pipeline_reporter import PipelineTracker
+
+# ── Global tracker — reset at the start of every run ─────────────────────────
+_tracker: PipelineTracker = PipelineTracker()
 
 
 # ── State ────────────────────────────────────────────────────────────────────
@@ -91,13 +95,54 @@ def _guarded(fn: Callable[P, R]) -> Callable[P, R]:
 
 @_guarded
 def node_plan(state: BlogState) -> BlogState:
+    _tracker.node_start("planner", {
+        "input_topic":    state["topic"],
+        "input_audience": state["audience"],
+        "input_length":   state["length"],
+    })
     state["plan"] = plan_blog(state["topic"], state["audience"])
+    import re as _re
+    topic_type = ""
+    m = _re.search(r'topic type[:\s]+([A-Za-z_]+)', state["plan"], _re.IGNORECASE)
+    if m:
+        topic_type = m.group(1).strip()
+    # Extract tension for display
+    tension_m = _re.search(r"reader.s current belief[:\s]+([^\n]+)", state["plan"], _re.IGNORECASE)
+    tension   = tension_m.group(1).strip()[:200] if tension_m else ""
+    _tracker.node_end("planner", {
+        "output_topic_type":        topic_type,
+        "output_reader_belief":     tension,
+        "output_plan_chars":        len(state["plan"]),
+        "output_plan_words":        len(state["plan"].split()),
+        "output_plan_preview":      state["plan"][:300],
+    })
     return state
 
 @_guarded
 def node_research(state: BlogState) -> dict:
-    # research() now returns (dossier, raw_facts, claim_registry)
+    _tracker.node_start("research", {
+        "input_topic":          state["topic"],
+        "input_competitor_gap": state.get("gap", "")[:100] or "none",
+    })
     dossier, raw_facts, registry = research(state["topic"], state.get("gap", ""))
+    confirmed = len([e for e in registry.entries if e.confidence == "confirmed"]) if registry and hasattr(registry, "entries") else 0
+    single    = len([e for e in registry.entries if e.confidence == "single_source"]) if registry and hasattr(registry, "entries") else 0
+    disputed  = len([e for e in registry.entries if e.confidence == "disputed"]) if registry and hasattr(registry, "entries") else 0
+    # Sample 3 confirmed claims for display
+    sample_claims = []
+    if registry and hasattr(registry, "entries"):
+        for e in registry.entries[:5]:
+            sample_claims.append(f"[{e.id}] [{e.confidence}] {e.claim[:100]}")
+    _tracker.node_end("research", {
+        "output_dossier_chars":        len(dossier),
+        "output_dossier_words":        len(dossier.split()),
+        "output_claims_confirmed":     confirmed,
+        "output_claims_single_source": single,
+        "output_claims_disputed":      disputed,
+        "output_total_claims":         confirmed + single + disputed,
+        "output_sample_claims":        sample_claims,
+        "output_dossier_preview":      dossier[:400],
+    })
     return {
         "research_data": dossier,
         "facts": raw_facts,
@@ -106,37 +151,54 @@ def node_research(state: BlogState) -> dict:
 
 @_guarded
 def node_competitor_gap(state: BlogState) -> dict:
-    return {"gap": analyze_competitor_gap(state["topic"])}
+    _tracker.node_start("competitor_gap", {"input_topic": state["topic"]})
+    gap = analyze_competitor_gap(state["topic"])
+    _tracker.node_end("competitor_gap", {
+        "output_gap_chars":   len(gap),
+        "output_gap_preview": gap[:300] if gap else "No gap found — search returned empty",
+    })
+    return {"gap": gap}
 
 @_guarded
 def node_retrieve_memory(state: BlogState) -> BlogState:
+    _tracker.node_start("retrieve_memory", {"input_query": state["topic"]})
     state["memory"] = retrieve_memory(state["topic"])
+    memory_found = bool(state["memory"] and len(state["memory"].strip()) > 10)
+    _tracker.node_end("retrieve_memory", {
+        "output_memory_found":   memory_found,
+        "output_memory_chars":   len(state["memory"]),
+        "output_memory_preview": state["memory"][:300] if state["memory"] else "empty — DISABLE_MEMORY=true in production",
+    })
     return state
 
 @_guarded
 def node_insights(state: BlogState) -> dict:
-    """
-    Insight Extractor — finds the 3 most non-obvious ideas hiding in the research.
-    Gives the writer a real idea to build around instead of just facts.
-    Runs in parallel with node_hook after memory retrieval.
-    """
+    _tracker.node_start("insights", {
+        "input_research_chars": len(state.get("research_data", "")),
+        "input_plan_chars":     len(state.get("plan", "")),
+    })
     result = extract_insights(
         state["topic"],
         state["research_data"],
         state["plan"],
     )
+    import re as _re
+    thesis_m = _re.search(r'CORE THESIS[:\s]+(.+)', result, _re.IGNORECASE)
+    thesis = thesis_m.group(1).strip()[:200] if thesis_m else ""
+    _tracker.node_end("insights", {
+        "output_core_thesis":      thesis,
+        "output_insights_chars":   len(result),
+        "output_insights_preview": result[:400],
+    })
     return {"insights": result}
 
 
 @_guarded
 def node_narrative_architect(state: BlogState) -> dict:
-    """
-    Narrative Architect — designs the story shape before the writer starts.
-    LLM reasons from first principles: what does this reader believe,
-    what will surprise them, what emotional journey serves this topic.
-    Outputs a beat-by-beat outline the writer follows as a contract.
-    Runs after insights, before hook + write.
-    """
+    _tracker.node_start("narrative_architect", {
+        "input_insights_chars": len(state.get("insights", "")),
+        "input_length":         state["length"],
+    })
     result = narrative_architect(
         topic=state["topic"],
         audience=state["audience"],
@@ -144,6 +206,20 @@ def node_narrative_architect(state: BlogState) -> dict:
         plan=state["plan"],
         length=state["length"],
     )
+    import re as _re
+    arc_m    = _re.search(r'EMOTIONAL ARC[^\n]*:\s*([^\n]+)', result, _re.IGNORECASE)
+    anchor_m = _re.search(r'STORY ANCHOR[^\n]*:\s*([^\n]+)', result, _re.IGNORECASE)
+    thesis_m = _re.search(r'CORE THESIS[^\n]*:\s*([^\n]+)', result, _re.IGNORECASE)
+    arc    = arc_m.group(1).strip()[:200]    if arc_m    else ""
+    anchor = anchor_m.group(1).strip()[:200] if anchor_m else ""
+    thesis = thesis_m.group(1).strip()[:200] if thesis_m else ""
+    _tracker.node_end("narrative_architect", {
+        "output_emotional_arc":    arc,
+        "output_story_anchor":     anchor,
+        "output_core_thesis":      thesis,
+        "output_narrative_chars":  len(result),
+        "output_narrative_preview": result[:400],
+    })
     return {"narrative": result}
 
 
@@ -157,6 +233,11 @@ def node_hook(state: BlogState) -> dict:
     Passes the narrative to generate_opening_hook so it can align with the
     story spine and emotional arc before committing to a first sentence.
     """
+    _tracker.node_start("hook", {
+        "input_narrative_chars": len(state.get("narrative", "")),
+        "input_insights_chars":  len(state.get("insights", "")),
+        "note": "generates 5 candidates, picks sharpest — now aligned to narrative blueprint",
+    })
     result = generate_opening_hook(
         state["topic"],
         state.get("insights", ""),
@@ -164,6 +245,10 @@ def node_hook(state: BlogState) -> dict:
         state["audience"],
         state.get("narrative", ""),
     )
+    _tracker.node_end("hook", {
+        "output_chosen_hook":       result,
+        "output_hook_word_count":   len(result.split()) if result else 0,
+    })
     return {"hook": result}
 
 
@@ -171,19 +256,6 @@ def node_hook(state: BlogState) -> dict:
 def node_ending(state: BlogState) -> dict:
     """
     Ending Generator — replaces the final paragraph of the blog with a sharper close.
-
-    Strategy: REPLACE, not APPEND.
-    The blog already has a natural last paragraph written by the writer node.
-    Appending a second closer creates two endings with potentially different
-    tones — the double-ending bug. Instead we:
-      1. Split the blog into everything-before-last-paragraph + last-paragraph.
-      2. Generate a new ending calibrated to the blog's topic type.
-      3. Swap the last paragraph out for the new one.
-
-    The plan is passed through so generate_ending() can detect topic type and
-    pick the correct register (grounded vs narrative) for the ending style menu.
-
-    Runs after grounding_score, before critic.
     """
     import re as _re
     import logging as _logging
@@ -191,6 +263,17 @@ def node_ending(state: BlogState) -> dict:
 
     draft = state["final_blog"]
     plan  = state.get("plan", "")
+
+    # Detect topic type for tracker details
+    topic_type_m = _re.search(r'topic type[:\s]+([A-Za-z]+)', plan, _re.IGNORECASE)
+    topic_type = topic_type_m.group(1).strip().lower() if topic_type_m else "general"
+
+    _tracker.node_start("ending", {
+        "input_blog_words":    len(draft.split()),
+        "input_topic_type":    topic_type,
+        "input_register":      "grounded (Verdict/Implication/UncomfortableTruth)" if topic_type in {"analytical","business","educational","science","health","opinion","technical"} else "narrative (CircleBack/EarnedSilence)",
+        "strategy":            "generates 3 candidates → picks best → REPLACES last paragraph",
+    })
 
     ending = generate_ending(
         draft,
@@ -202,6 +285,7 @@ def node_ending(state: BlogState) -> dict:
 
     if not ending or not ending.strip():
         _log.warning("[ENDING] Empty result — keeping original ending")
+        _tracker.node_end("ending", {"result": "empty — kept original"}, status="skipped")
         return {"final_blog": draft}
 
     # Strip label artifacts that may have leaked through
@@ -216,6 +300,7 @@ def node_ending(state: BlogState) -> dict:
 
     if not ending_clean:
         _log.warning("[ENDING] Ending was all labels after stripping — keeping original")
+        _tracker.node_end("ending", {"result": "all labels stripped — kept original"}, status="skipped")
         return {"final_blog": draft}
 
     # ── Split: body (everything up to and including the last section heading
@@ -287,6 +372,7 @@ def node_ending(state: BlogState) -> dict:
             f"[ENDING] Replacement shrank blog too much "
             f"({before_words} → {after_words} words) — keeping original"
         )
+        _tracker.node_end("ending", {"result": "safety revert — shrank too much"}, status="skipped")
         return {"final_blog": draft}
 
     _log.info(
@@ -294,6 +380,12 @@ def node_ending(state: BlogState) -> dict:
         f"before={before_words} after={after_words} words | "
         f"ending_words={len(ending_clean.split())}"
     )
+    _tracker.node_end("ending", {
+        "output_words_before":   before_words,
+        "output_words_after":    after_words,
+        "output_net_change":     after_words - before_words,
+        "output_ending_preview": ending_clean[:300],
+    })
     return {"final_blog": new_final_blog}
 
 
@@ -307,6 +399,18 @@ def node_write(state: BlogState) -> BlogState:
 
     research_data = state["research_data"]
     facts = state.get("facts", "")
+
+    _tracker.node_start("write", {
+        "input_hook":                 state.get("hook", "")[:200],
+        "input_research_chars":       len(research_data) if research_data else 0,
+        "input_research_capped_at":   "3500 chars in prompt",
+        "input_plan_capped_at":       "2000 chars in prompt",
+        "input_insights_capped_at":   "1200 chars in prompt",
+        "input_narrative_capped_at":  "1800 chars in prompt",
+        "input_memory_capped_at":     "800 chars in prompt",
+        "word_target":                f"{threshold}+ words",
+        "max_retries":                3,
+    })
 
     # Guard: if research produced nothing (0 claims, empty dossier) the writer
     # has no grounding and will either hallucinate or produce a near-empty blog.
@@ -392,25 +496,30 @@ def node_write(state: BlogState) -> BlogState:
     state["draft"] = draft
     state["final_blog"] = draft
     state["iteration"] = 0
+    sections_found = [l.strip() for l in draft.split("\n") if l.strip().startswith("###")][:10]
+    _tracker.node_end("write", {
+        "output_word_count":      len(draft.split()),
+        "output_word_target":     threshold,
+        "output_passed_threshold": len(draft.split()) >= threshold,
+        "output_sections":        sections_found,
+        "output_draft_preview":   draft[:500],
+    })
     return state
 
 @_guarded
 def node_sentence_integrity(state: BlogState) -> BlogState:
     """
     Sentence Integrity Scanner — pure Python regex, zero LLM cost.
-    Runs between write and audit_facts.
-
-    Catches three artifact classes that the story critic misses:
-    1. Dangling sentence starters — "When the", "And the", "But the" with no continuation
-    2. Orphaned fragments — paragraphs under 4 words that aren't stylistic
-    3. Incomplete clause endings — paragraph ends mid-thought (comma, dash, or conjunction)
-
-    Fixes are surgical: strip the broken line or merge with the next paragraph.
-    Does NOT touch clean prose.
     """
     import re as _re
     import logging as _logging
     _log = _logging.getLogger("blog_agent")
+
+    _tracker.node_start("sentence_integrity", {
+        "input_blog_words": len(state.get("final_blog","").split()),
+        "note":             "pure Python regex — zero LLM cost",
+        "checks":           "dangling starters + orphaned fragments (<4 words) + incomplete clause endings",
+    })
 
     blog = state.get("final_blog", "")
     if not blog or not blog.strip():
@@ -471,8 +580,14 @@ def node_sentence_integrity(state: BlogState) -> BlogState:
     if fixes > 0:
         result = "\n\n".join(cleaned)
         _log.info(f"[INTEGRITY] Fixed {fixes} sentence artifact(s)")
+        _tracker.node_end("sentence_integrity", {
+            "fixes_made": fixes,
+            "result": f"fixed {fixes} artifacts",
+            "words_out": len(result.split()),
+        })
         return {**state, "final_blog": result}
 
+    _tracker.node_end("sentence_integrity", {"fixes_made": 0, "result": "clean — no artifacts found"})
     return state
 
 
@@ -480,13 +595,18 @@ def node_sentence_integrity(state: BlogState) -> BlogState:
 def node_audit_facts(state: BlogState) -> BlogState:
     """
     Strips hallucinated numbers — runs right after write, before critique.
-    Skipped when research_data is a fallback stub (no real dossier available)
-    to prevent the auditor from stripping the entire blog.
     """
     import logging as _logging
     _log = _logging.getLogger("blog_agent")
 
     research_data = state["research_data"]
+
+    _tracker.node_start("audit_facts", {
+        "input_blog_words":    len(state.get("final_blog","").split()),
+        "input_dossier_chars": len(state.get("research_data","").split()),
+        "note":                "Python number scan first → LLM only for unverified numbers",
+        "safety_guard":        "reverts if audit removes >20% of blog",
+    })
 
     # If the dossier is the fallback stub injected by node_write, there are no
     # real verified facts to audit against — skip to avoid wiping the blog.
@@ -502,40 +622,52 @@ def node_audit_facts(state: BlogState) -> BlogState:
             "[AUDIT] Skipping fact audit — dossier is a fallback stub, "
             "no verified facts to audit against."
         )
+        _tracker.node_end("audit_facts", {"result": "skipped — fallback dossier, no verified facts"}, status="skipped")
         return state
 
     before_words = len(state["final_blog"].split())
     audited = audit_facts(state["final_blog"], research_data, state["topic"])
     after_words = len(audited.split())
 
-    # Safety: if audit removed more than 20% of the blog, it over-pruned — revert.
-    # The new surgical audit should only ever change a handful of sentences,
-    # so even 20% is a very generous threshold.
     if after_words < before_words * 0.8:
         _log.warning(
             f"[AUDIT] Audit removed too much content ({before_words} → {after_words} words, "
             f"{100*(1-after_words/before_words):.0f}% loss) — reverting to pre-audit blog"
         )
+        _tracker.node_end("audit_facts", {
+            "result": f"REVERTED — over-pruned ({before_words}→{after_words} words)",
+            "loss_percent": f"{100*(1-after_words/before_words):.0f}%",
+        }, status="done")
         return state
 
     state["final_blog"] = audited
+    _tracker.node_end("audit_facts", {
+        "words_before": before_words,
+        "words_after": after_words,
+        "words_removed": before_words - after_words,
+        "result": "audit passed",
+    })
     return state
 
 @_guarded
 def node_forbidden_filter(state: BlogState) -> dict:
     """
     Phase 2 — Forbidden Pattern Filter.
-    Pure Python + one targeted LLM call only for hard violations.
-    Runs after audit_facts, before grounding_score.
-    Structurally blocks: specific scores, chase targets, attributed quotes,
-    named-event+scoreline combos that have no CLAIM-ID in the registry.
     """
     import logging as _logging
     _log = _logging.getLogger("blog_agent")
 
+    _tracker.node_start("forbidden_filter", {
+        "input_blog_words":  len(state.get("final_blog","").split()),
+        "patterns_checked":  "specific scores | chase targets | attributed quotes | named-event+scoreline",
+        "severity_levels":   "hard → auto-rewritten | soft → flagged only",
+        "safety_guard":      "reverts if filter removes >10% of blog",
+    })
+
     registry = state.get("claim_registry")
     if not registry:
         _log.warning("[FILTER] No claim_registry in state — skipping forbidden filter")
+        _tracker.node_end("forbidden_filter", {"result": "skipped — no claim registry"}, status="skipped")
         return {"filter_violations": []}
 
     # Skip on fallback dossiers
@@ -546,6 +678,7 @@ def node_forbidden_filter(state: BlogState) -> dict:
         or "── RAW SEARCH SNIPPETS" in research_data
     ):
         _log.warning("[FILTER] Fallback dossier — skipping forbidden filter")
+        _tracker.node_end("forbidden_filter", {"result": "skipped — fallback dossier"}, status="skipped")
         return {"filter_violations": []}
 
     filtered_blog, violations = forbidden_pattern_filter(
@@ -557,8 +690,22 @@ def node_forbidden_filter(state: BlogState) -> dict:
     after_w  = len(filtered_blog.split())
     if after_w < before_w * 0.90:
         _log.warning(f"[FILTER] Over-pruned ({before_w}→{after_w}) — reverting")
+        _tracker.node_end("forbidden_filter", {
+            "result": f"REVERTED — over-pruned ({before_w}→{after_w} words)",
+            "violations_found": len(violations),
+        })
         return {"filter_violations": violations}
 
+    hard_v = [v for v in violations if v.get("severity") == "hard"]
+    soft_v = [v for v in violations if v.get("severity") == "soft"]
+    _tracker.node_end("forbidden_filter", {
+        "total_violations": len(violations),
+        "hard_violations_rewritten": len(hard_v),
+        "soft_violations_flagged": len(soft_v),
+        "violation_details": [f"[{v.get('severity','?').upper()}] [{v.get('label','?')}] {v.get('sentence','')[:80]}" for v in violations[:5]],
+        "words_before": before_w,
+        "words_after": after_w,
+    })
     return {"final_blog": filtered_blog, "filter_violations": violations}
 
 
@@ -566,16 +713,21 @@ def node_forbidden_filter(state: BlogState) -> dict:
 def node_grounding_score(state: BlogState) -> dict:
     """
     Phase 3 — Grounding Score.
-    Scores every ### section by grounded_sentences / total_specific_sentences.
-    Sections below 0.60 get a targeted LLM rewrite constrained to registry values.
-    Runs after forbidden_filter, before the ending generator.
     """
     import logging as _logging
     _log = _logging.getLogger("blog_agent")
 
+    _tracker.node_start("grounding_score", {
+        "input_blog_words": len(state.get("final_blog","").split()),
+        "threshold":        "60% — sections below get targeted LLM rewrite",
+        "method":           "per-section: grounded_sentences / total_specific_sentences",
+        "safety_guard":     "reverts if rewrite removes >20% of blog",
+    })
+
     registry = state.get("claim_registry")
     if not registry:
         _log.warning("[GROUNDING] No claim_registry — skipping grounding score")
+        _tracker.node_end("grounding_score", {"result": "skipped — no claim registry"}, status="skipped")
         return {"grounding_report": {}}
 
     research_data = state.get("research_data", "")
@@ -585,6 +737,7 @@ def node_grounding_score(state: BlogState) -> dict:
         or "── RAW SEARCH SNIPPETS" in research_data
     ):
         _log.warning("[GROUNDING] Fallback dossier — skipping grounding score")
+        _tracker.node_end("grounding_score", {"result": "skipped — fallback dossier"}, status="skipped")
         return {"grounding_report": {}}
 
     scored_blog, report = grounding_score(
@@ -595,43 +748,95 @@ def node_grounding_score(state: BlogState) -> dict:
     after_w  = len(scored_blog.split())
     if after_w < before_w * 0.80:
         _log.warning(f"[GROUNDING] Over-pruned ({before_w}→{after_w}) — reverting")
+        _tracker.node_end("grounding_score", {
+            "result": f"REVERTED — over-pruned ({before_w}→{after_w} words)",
+            "section_scores": report,
+        })
         return {"grounding_report": report}
 
+    sections_below = {k: v for k, v in report.items() if v < 0.6}
+    sections_pass  = {k: v for k, v in report.items() if v >= 0.6}
+    _tracker.node_end("grounding_score", {
+        "sections_scored": len(report),
+        "sections_passed": len(sections_pass),
+        "sections_rewritten": len(sections_below),
+        "section_scores": {k[:50]: f"{v:.0%}" for k, v in report.items()},
+        "failed_sections": list(sections_below.keys())[:3],
+        "words_before": before_w,
+        "words_after": after_w,
+    })
     return {"final_blog": scored_blog, "grounding_report": report}
 
 
 @_guarded
 def node_critique_rewrite(state: BlogState) -> BlogState:
     """Story Critic — diagnoses narrative gaps, not just surface quality."""
+    _tracker.node_start("critic", {
+        "input_blog_words":    len(state.get("final_blog","").split()),
+        "input_iteration":     state.get("iteration", 0) + 1,
+        "input_max_iterations": state.get("max_iterations", 1),
+        "routing_logic":       "Pass:YES → score  |  Pass:NO → revision  |  Q5 CONTRADICTION → force revise  |  Q7 REPETITIVE → force revise",
+    })
     critique = critique_and_rewrite(
         state["final_blog"], state["topic"], state["audience"],
         state.get("narrative", "")
     )
+    import re as _re
+    pass_m = _re.search(r'PASS_RESULT:\s*(YES|NO)', critique, _re.IGNORECASE)
+    pass_result = pass_m.group(1).upper() if pass_m else "NO"
+
+    # Extract structured failures block for display
+    sf_preview = ""
+    if "STRUCTURED_FAILURES_BEGIN" in critique and "STRUCTURED_FAILURES_END" in critique:
+        sf_start = critique.index("STRUCTURED_FAILURES_BEGIN") + len("STRUCTURED_FAILURES_BEGIN")
+        sf_end   = critique.index("STRUCTURED_FAILURES_END")
+        sf_preview = critique[sf_start:sf_end].strip()[:600]
+
     state["critique"] = critique
     state["iteration"] = state.get("iteration", 0) + 1
+    _tracker.node_end("critic", {
+        "output_pass_result":          f"Pass: {pass_result}",
+        "output_routing_decision":     "→ SCORE (no revision)" if pass_result == "YES" else "→ TARGETED REVISION",
+        "output_structured_failures":  sf_preview or "not found in output",
+        "output_critique_preview":     critique[:500],
+    })
     return state
 
 @_guarded
 def node_targeted_revision(state: BlogState) -> BlogState:
     """Targeted Revision — fixes only issues flagged by the critic."""
+    _tracker.node_start("targeted_revision", {
+        "input_blog_words":  len(state.get("final_blog","").split()),
+        "input_blog_capped": "head=5500 + tail=1500 chars passed to LLM",
+        "note":              "rewrites ONLY sections flagged — passes everything else unchanged",
+    })
+    words_before = len(state["final_blog"].split())
     state["final_blog"] = targeted_revision(
         state["final_blog"], state["critique"], state["topic"], state["audience"]
     )
+    words_after = len(state["final_blog"].split())
+    _tracker.node_end("targeted_revision", {
+        "output_words_before":  words_before,
+        "output_words_after":   words_after,
+        "output_net_change":    words_after - words_before,
+        "output_blog_preview":  state["final_blog"][:400],
+    })
     return state
 
 @_guarded
 def node_post_revision_check(state: BlogState) -> BlogState:
     """
     Post-Revision Safety Check — pure Python, zero LLM call.
-    1. If the revision produced something shorter than the original draft
-       (e.g. LLM truncated output), fall back to the original draft.
-    2. Strips embedded critic/score blocks that sometimes leak into final_blog
-       when the LLM returns critique text instead of a revised blog.
-    3. Enforces the same minimum word count as node_write.
     """
     import re as _re
     import logging as _logging
     _log = _logging.getLogger("blog_agent")
+
+    _tracker.node_start("post_revision_check", {
+        "input_revised_words":  len(state.get("final_blog","").split()),
+        "input_draft_words":    len(state.get("draft","").split()),
+        "checks": "word threshold | 25% content loss guard | strip critic blocks | strip CLAIM-IDs | strip REASON: prefixes",
+    })
 
     min_words = {"short": 500, "medium": 900, "long": 1800}
     threshold = min_words.get(state["length"], 900)
@@ -689,9 +894,9 @@ def node_post_revision_check(state: BlogState) -> BlogState:
         flags=_re.IGNORECASE
     )
     # Pass 2 — strip any bare CLAIM-XXX tokens that weren't inside brackets
-    #   CLAIM-001  or  CLAIM-001; CLAIM-002  without surrounding brackets
+    # Handles both regular hyphen and Unicode typographic hyphens used by LLMs
     state["final_blog"] = _re.sub(
-        r'\bCLAIM-\d{3}\b',
+        r'\bCLAIM[\-\u2011\u2010\u2012\u2013]\d{3}\b',
         '',
         state["final_blog"],
         flags=_re.IGNORECASE
@@ -716,24 +921,58 @@ def node_post_revision_check(state: BlogState) -> BlogState:
         flags=_re.IGNORECASE | _re.MULTILINE
     )
 
+    _tracker.node_end("post_revision_check", {
+        "output_final_words":   len(state["final_blog"].split()),
+        "output_result":        "passed all safety checks",
+        "output_blog_preview":  state["final_blog"][:300],
+    })
     return state
 
 @_guarded
 def node_score(state: BlogState) -> BlogState:
+    _tracker.node_start("score", {
+        "input_blog_words": len(state.get("final_blog","").split()),
+        "note":             "rubric scorer: YES=9.0 PARTIAL=7.0 NO=5.0 → average = overall score",
+    })
     seo = generate_seo(state["topic"], state["final_blog"])
     state["seo"] = seo
     state["scores"] = score_blog(state["final_blog"], state["topic"], seo)
+    _tracker.node_end("score", {
+        "output_overall_score":  state["scores"].get("Overall Score", "N/A"),
+        "output_verdict":        state["scores"].get("Verdict", "")[:200],
+        "output_seo_title":      seo.get("Meta Title", "")[:80],
+        "output_seo_keyword":    seo.get("Focus Keyword", ""),
+        "output_read_time":      seo.get("Estimated Read Time", ""),
+        "output_all_scores":     {k: v for k, v in state["scores"].items() if k.lower() not in ("verdict",)},
+    })
     return state
 
 @_guarded
 def node_fix_cliches(state: BlogState) -> BlogState:
+    _tracker.node_start("fix_cliches", {
+        "input_blog_words":  len(state.get("final_blog","").split()),
+        "note":              "scans 50+ banned phrases — LLM called ONLY if clichés found (zero cost if clean)",
+    })
+    blog_before = state["final_blog"]
     state["final_blog"] = fix_cliches(state["final_blog"], state["topic"])
+    changed = blog_before != state["final_blog"]
+    _tracker.node_end("fix_cliches", {
+        "output_cliches_fixed":  changed,
+        "output_result":         "clichés found and replaced" if changed else "clean — no clichés (zero LLM cost)",
+        "output_words":          len(state["final_blog"].split()),
+    })
     return state
 
 @_guarded
 def node_citations(state: BlogState) -> dict[str, str]:
     import logging as _logging
     _log = _logging.getLogger("blog_agent")
+
+    _tracker.node_start("citations", {
+        "input_blog_words":  len(state.get("final_blog","").split()),
+        "input_facts_lines": len(state.get("facts","").splitlines()),
+        "note":              "programmatic — no LLM call. parses raw_facts URLs, adds inline [N] markers",
+    })
 
     original = state["final_blog"]
     facts = state.get("facts", "")
@@ -752,24 +991,45 @@ def node_citations(state: BlogState) -> dict[str, str]:
         _log.warning(
             "[CITATIONS] Result suspiciously short after citations — reverting to original"
         )
+        _tracker.node_end("citations", {"result": "REVERTED — output too short"})
         result = original
 
+    _tracker.node_end("citations", {
+        "output_result":       "citations added",
+        "output_words":        len(result.split()),
+        "output_sources_count": result.count("http") if result else 0,
+    })
     return {"final_blog": result}
 
 @_guarded
 def node_extras(state: BlogState) -> dict[str, object]:
-    return {"extras": generate_extras(state["final_blog"], state["topic"], state.get("facts", ""))}
+    _tracker.node_start("extras", {
+        "input_blog_words": len(state.get("final_blog","").split()),
+        "generates":        "TL;DR (3 bullets) + pull quote + key takeaway",
+    })
+    result = generate_extras(state["final_blog"], state["topic"], state.get("facts", ""))
+    tldr = result.get("tldr", []) if result else []
+    _tracker.node_end("extras", {
+        "output_tldr_bullets":  tldr,
+        "output_pull_quote":    str(result.get("pull_quote", ""))[:200] if result else "",
+        "output_key_takeaway":  str(result.get("key_takeaway", ""))[:200] if result else "",
+    })
+    return {"extras": result}
 
 @_guarded
 def node_final_cleanup(state: BlogState) -> BlogState:
     """
     Final Cleanup — runs LAST, after citations and extras.
-    Strips any CLAIM-XXX labels or internal markers that survived or were
-    re-injected by the citations LLM. This is the guaranteed clean pass.
     """
     import re as _re
     import logging as _logging
     _log = _logging.getLogger("blog_agent")
+
+    _tracker.node_start("final_cleanup", {
+        "input_blog_words": len(state.get("final_blog","").split()),
+        "strips":           "CLAIM-XXX labels + REASON: prefixes + empty brackets + double spaces",
+        "note":             "pure Python regex — zero LLM cost — runs LAST",
+    })
 
     blog = state.get("final_blog", "")
     if not blog:
@@ -784,8 +1044,8 @@ def node_final_cleanup(state: BlogState) -> BlogState:
         blog,
         flags=_re.IGNORECASE
     )
-    # Pass 2 — any bare CLAIM-XXX token remaining
-    blog = _re.sub(r'\bCLAIM-\d{3}\b', '', blog, flags=_re.IGNORECASE)
+    # Pass 2 — any bare CLAIM-XXX token remaining (handles both regular and typographic hyphens)
+    blog = _re.sub(r'\bCLAIM[\-\u2011\u2010\u2012\u2013]\d{3}\b', '', blog, flags=_re.IGNORECASE)
 
     # Pass 3 — REASON: / **REASON:** prefix on any line
     blog = _re.sub(
@@ -807,13 +1067,27 @@ def node_final_cleanup(state: BlogState) -> BlogState:
         _log.info("[FINAL_CLEANUP] Stripped residual internal labels from final_blog")
 
     state["final_blog"] = blog
+    _tracker.node_end("final_cleanup", {
+        "output_labels_stripped": blog != before,
+        "output_result":          "stripped residual CLAIM-IDs and labels" if blog != before else "clean — nothing to strip",
+        "output_final_words":     len(blog.split()),
+    })
     return state
 
 
 @_guarded
 def node_save_memory(state: BlogState) -> BlogState:
+    _tracker.node_start("save_memory", {
+        "input_topic":  state["topic"],
+        "input_method": "all-MiniLM-L6-v2 → 384-dim vector → ChromaDB",
+        "note":         "DISABLED in production via DISABLE_MEMORY=true (Render OOM fix)",
+    })
     store_memory(state["topic"])
     store_memory(state["final_blog"])
+    _tracker.node_end("save_memory", {
+        "output_stored":  ["topic vector", "final_blog vector"],
+        "output_result":  "saved to ChromaDB" if os.getenv("DISABLE_MEMORY","false").lower() != "true" else "skipped — DISABLE_MEMORY=true",
+    })
     return state
 
 
@@ -948,6 +1222,8 @@ blog_graph = build_graph()
 
 
 def run_blog_pipeline(topic: str, audience: str, length: str = "medium") -> dict:
+    global _tracker
+    _tracker = PipelineTracker()  # fresh tracker for every run
     reset_pipeline()  # clear any previous cancel state before starting
 
     initial_state: BlogState = {
@@ -981,14 +1257,39 @@ def run_blog_pipeline(topic: str, audience: str, length: str = "medium") -> dict
         cancel_pipeline()  # ensure flag is set so any background work stops
         raise
 
-    return {
-        "topic":      result["topic"],
-        "audience":   result["audience"],
-        "length":     result["length"],
-        "plan":       result["plan"],
-        "draft":      result["draft"],
-        "final_blog": result["final_blog"],
-        "extras":     result["extras"],
-        "seo":        result["seo"],
-        "scores":     result["scores"],
+    output = {
+        # core
+        "topic":            result["topic"],
+        "audience":         result["audience"],
+        "length":           result["length"],
+        # pre-write
+        "plan":             result.get("plan", ""),
+        "gap":              result.get("gap", ""),
+        "research_data":    result.get("research_data", ""),
+        "facts":            result.get("facts", ""),
+        "memory":           result.get("memory", ""),
+        "claim_registry":   result.get("claim_registry"),
+        "insights":         result.get("insights", ""),
+        "narrative":        result.get("narrative", ""),
+        "hook":             result.get("hook", ""),
+        # write + post-write
+        "draft":            result.get("draft", ""),
+        "critique":         result.get("critique", ""),
+        "final_blog":       result.get("final_blog", ""),
+        # quality
+        "filter_violations": result.get("filter_violations", []),
+        "grounding_report":  result.get("grounding_report", {}),
+        # output
+        "extras":           result.get("extras", {}),
+        "seo":              result.get("seo", {}),
+        "scores":           result.get("scores", {}),
     }
+
+    # Generate visual HTML report automatically after every run
+    try:
+        _tracker.generate_report(result)
+    except Exception as e:
+        import logging as _logging
+        _logging.getLogger("blog_agent").warning(f"[REPORTER] Failed to generate report: {e}")
+
+    return output

@@ -421,6 +421,8 @@ FIXED: [rewritten sentence]
 
     try:
         raw = _invoke(prompt, temperature=0.0, _caller="forbidden_filter")
+    except Exception as e:
+        logger.warning(f"[FILTER] LLM rewrite failed: {e} — keeping original")
         return blog, violations
 
     fixed_blog = blog

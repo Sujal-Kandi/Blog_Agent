@@ -2111,17 +2111,10 @@ REPETITIVE = one or more RESTATED or RE-EXPLAINED repeats found.
 If REPETITIVE — list each offending section and one sentence on what it should do instead:
 
 ─────────────────────────────────────────
-OVERALL
-─────────────────────────────────────────
-Pass: YES or NO
-(YES only if Q1=YES, Q2=SPINE, Q5=NEW, Q7=CLEAN, and at most one failure in Q3/Q4/Q6)
-Priority Fix: (the single change that would most elevate this blog — be specific, one sentence)
-
-─────────────────────────────────────────
 STRUCTURED_FAILURES
 ─────────────────────────────────────────
-After completing all questions above, output this block EXACTLY.
-One line per failed check. Use NONE if everything passed for that question.
+Fill this block BEFORE giving your overall verdict.
+One line per check. Use NONE if everything passed for that question.
 This block is machine-read by the revision step — format must be exact.
 
 STRUCTURED_FAILURES_BEGIN
@@ -2138,6 +2131,11 @@ Q5: NEW | SUMMARY | CONTRADICTION — [if not NEW: one sentence of direction]
 Q7: CLEAN | REPETITIVE — [if REPETITIVE: section heading and fix direction, one line each]
 PRIORITY_FIX: [the single most important fix, one sentence, specific]
 STRUCTURED_FAILURES_END
+
+─────────────────────────────────────────
+OVERALL VERDICT
+─────────────────────────────────────────
+Priority Fix: (the single change that would most elevate this blog — be specific, one sentence)
 
 Your absolute last line MUST be exactly one of these two — no markdown, no explanation:
 PASS_RESULT: YES

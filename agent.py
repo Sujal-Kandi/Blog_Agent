@@ -2193,11 +2193,16 @@ def targeted_revision(blog: str, critique: str, topic: str, audience: str) -> st
 
     # Extract STRUCTURED_FAILURES block — machine-readable signal from critic
     structured_failures = ""
-    if "STRUCTURED_FAILURES_BEGIN" in critique and "STRUCTURED_FAILURES_END" in critique:
+    if "STRUCTURED_FAILURES_BEGIN" in critique:
         sf_start = critique.index("STRUCTURED_FAILURES_BEGIN") + len("STRUCTURED_FAILURES_BEGIN")
-        sf_end   = critique.index("STRUCTURED_FAILURES_END")
-        structured_failures = critique[sf_start:sf_end].strip()
-        logger.info(f"[REVISION] Structured failures block extracted ({len(structured_failures)} chars)")
+        if "STRUCTURED_FAILURES_END" in critique:
+            sf_end = critique.index("STRUCTURED_FAILURES_END")
+            structured_failures = critique[sf_start:sf_end].strip()
+            logger.info(f"[REVISION] Structured failures block extracted ({len(structured_failures)} chars)")
+        else:
+            # LLM wrote BEGIN but not END — take everything after BEGIN up to 1000 chars
+            structured_failures = critique[sf_start:sf_start + 1000].strip()
+            logger.warning(f"[REVISION] STRUCTURED_FAILURES_END missing — using partial block ({len(structured_failures)} chars)")
     else:
         logger.warning("[REVISION] No structured failures block found — falling back to full prose critique")
 

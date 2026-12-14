@@ -822,10 +822,13 @@ PASS_RESULT: NO"""
 
     # Extract structured failures block for display
     sf_preview = ""
-    if "STRUCTURED_FAILURES_BEGIN" in critique and "STRUCTURED_FAILURES_END" in critique:
+    if "STRUCTURED_FAILURES_BEGIN" in critique:
         sf_start = critique.index("STRUCTURED_FAILURES_BEGIN") + len("STRUCTURED_FAILURES_BEGIN")
-        sf_end   = critique.index("STRUCTURED_FAILURES_END")
-        sf_preview = critique[sf_start:sf_end].strip()[:600]
+        if "STRUCTURED_FAILURES_END" in critique:
+            sf_end = critique.index("STRUCTURED_FAILURES_END")
+            sf_preview = critique[sf_start:sf_end].strip()[:600]
+        else:
+            sf_preview = critique[sf_start:sf_start + 600].strip()
     else:
         # Fallback — extract Q1-Q7 answers from free-form critique
         q_lines = []

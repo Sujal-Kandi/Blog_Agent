@@ -884,11 +884,12 @@ CHOSEN HOOK: [the single best one, copied exactly]
     result = _invoke(prompt, temperature=0.7, _caller="generate_opening_hook")
 
     # Extract just the chosen hook — look for "CHOSEN HOOK:" line
+    # Handles plain and markdown bold variants: "CHOSEN HOOK:" and "**CHOSEN HOOK:**"
     chosen = ""
     for line in result.split("\n"):
-        stripped = line.strip()
+        stripped = line.strip().lstrip("*").strip()
         if stripped.upper().startswith("CHOSEN HOOK:"):
-            chosen = stripped[len("CHOSEN HOOK:"):].strip().strip('"').strip("'")
+            chosen = stripped[len("CHOSEN HOOK:"):].strip().strip('"').strip("'").strip("*").strip()
             break
 
     # Fallback: take the last short line that doesn't look like a label

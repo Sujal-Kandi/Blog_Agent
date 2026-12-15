@@ -114,9 +114,16 @@ def node_plan(state: BlogState) -> BlogState:
     state["plan"] = plan_blog(state["topic"], state["audience"])
     import re as _re
     topic_type = ""
-    m = _re.search(r'topic type[:\s]+([A-Za-z_]+)', state["plan"], _re.IGNORECASE)
-    if m:
-        topic_type = m.group(1).strip()
+    _type_patterns = [
+        r'\|\s*\*{0,2}Topic Type\*{0,2}\s*\|\s*\*{0,2}([A-Za-z]+)\*{0,2}\s*\|',
+        r'\*{0,2}Topic Type\*{0,2}\s*[:\s]+\*{0,2}([A-Za-z]+)\*{0,2}',
+        r'topic type[:\s]+([A-Za-z_]+)',
+    ]
+    for _pat in _type_patterns:
+        _m = _re.search(_pat, state["plan"], _re.IGNORECASE)
+        if _m:
+            topic_type = _m.group(1).strip()
+            break
     # Extract tension for display
     tension_m = _re.search(r"reader.s current belief[:\s]+([^\n]+)", state["plan"], _re.IGNORECASE)
     tension   = tension_m.group(1).strip()[:200] if tension_m else ""
@@ -275,9 +282,18 @@ def node_ending(state: BlogState) -> dict:
     draft = state["final_blog"]
     plan  = state.get("plan", "")
 
-    # Detect topic type for tracker details
-    topic_type_m = _re.search(r'topic type[:\s]+([A-Za-z]+)', plan, _re.IGNORECASE)
-    topic_type = topic_type_m.group(1).strip().lower() if topic_type_m else "general"
+    # Detect topic type for tracker details — handle all planner formats
+    _type_patterns = [
+        r'\|\s*\*{0,2}Topic Type\*{0,2}\s*\|\s*\*{0,2}([A-Za-z]+)\*{0,2}\s*\|',
+        r'\*{0,2}Topic Type\*{0,2}\s*[:\s]+\*{0,2}([A-Za-z]+)\*{0,2}',
+        r'topic type[:\s]+([A-Za-z]+)',
+    ]
+    topic_type = "general"
+    for _pat in _type_patterns:
+        _tm = _re.search(_pat, plan, _re.IGNORECASE)
+        if _tm:
+            topic_type = _tm.group(1).strip().lower()
+            break
 
     _tracker.node_start("ending", {
         "input_blog_words":    len(draft.split()),

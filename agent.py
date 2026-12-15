@@ -931,8 +931,22 @@ def generate_ending(blog: str, topic: str, insights: str, narrative: str = "", p
     insights_input = insights[:800] if insights else ""
 
     # ── Detect topic type from strategy plan ──────────────────────────────────
-    topic_type_match = _re.search(r'topic type[:\s]+([A-Za-z]+)', plan, _re.IGNORECASE)
-    topic_type = topic_type_match.group(1).strip().lower() if topic_type_match else "general"
+    # The planner writes topic type in different formats depending on the run:
+    # Plain:    "Topic Type: Sports"
+    # Bold:     "**Topic Type:** Sports"
+    # Table:    "| **Topic Type** | **Sports** |"
+    # We try all three patterns, take the first match.
+    topic_type = "general"
+    _type_patterns = [
+        r'\|\s*\*{0,2}Topic Type\*{0,2}\s*\|\s*\*{0,2}([A-Za-z]+)\*{0,2}\s*\|',  # table
+        r'\*{0,2}Topic Type\*{0,2}\s*[:\s]+\*{0,2}([A-Za-z]+)\*{0,2}',            # bold or plain
+        r'topic type[:\s]+([A-Za-z]+)',                                              # fallback plain
+    ]
+    for _pat in _type_patterns:
+        _m = _re.search(_pat, plan, _re.IGNORECASE)
+        if _m:
+            topic_type = _m.group(1).strip().lower()
+            break
 
     # Ending style menus — keyed by register.
     # "grounded" register = analytical, business, educational, science, health, opinion

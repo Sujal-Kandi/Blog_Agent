@@ -36,7 +36,18 @@ from agent import (
 )
 from memory import retrieve_memory, store_memory
 from research_engine import ClaimRegistry
-from pipeline_reporter import PipelineTracker
+
+# ── Pipeline reporter — local dev tool, optional on production ────────────────
+try:
+    from pipeline_reporter import PipelineTracker
+    _REPORTER_AVAILABLE = True
+except ImportError:
+    _REPORTER_AVAILABLE = False
+    class PipelineTracker:
+        """Stub — pipeline_reporter not installed. No-op on all calls."""
+        def node_start(self, *args, **kwargs): pass
+        def node_end(self, *args, **kwargs): pass
+        def generate_report(self, *args, **kwargs): pass
 
 # ── Global tracker — reset at the start of every run ─────────────────────────
 _tracker: PipelineTracker = PipelineTracker()

@@ -1,0 +1,102 @@
+# ── SHARED WRITING RULES — v1 ────────────────────────────────────────────────
+#
+# version    : 1
+# created    : 2026-10-01
+# author     : Sujal Kandi
+# used in    : write_blog, targeted_revision
+# tokens_est : ~320
+#
+# WHY THIS FILE EXISTS
+# --------------------
+# The writer kept producing blogs that felt AI-generated even when the
+# research was solid. Same patterns appeared across every topic — sports,
+# business, philosophy. The issue wasn't the topic or the research.
+# It was the LLM's default writing behaviour.
+#
+# These 6 rules are not style preferences. Each one was added because
+# a specific pattern appeared in real output and hurt readability.
+#
+# WHY EACH RULE
+# -------------
+# Rule 1 — NO DOUBLE-TAP
+#   The LLM restates every insight immediately after making it.
+#   "His strike rate was deceptive. The numbers didn't tell the full story."
+#   The second sentence is just the first sentence again. Cut it.
+#   Found in: 8/10 test runs across different topics. Consistent.
+#
+# Rule 2 — NO THROAT-CLEARING
+#   "This shows...", "It is worth noting...", "As we can see..."
+#   These openers appeared in every 3rd paragraph across 10 test runs.
+#   They announce the conclusion instead of earning it.
+#   The paragraph before them should do that job.
+#
+# Rule 3 — NO SIGNIFICANCE ANNOUNCEMENTS
+#   "This is crucial." "This is key." "This is remarkable."
+#   Found in 8/10 test runs. The reader should feel it — not be told it.
+#   If the paragraph needs a significance announcement, the paragraph failed.
+#
+# Rule 4 — RHYTHM
+#   Three consecutive same-length sentences detected in AB de Villiers
+#   and Rohit Sharma blogs. Sounds robotic when read aloud.
+#   Short sentences land harder. Vary deliberately.
+#
+# Rule 5 — VISUALIZATION
+#   Writer was consistently placing the reader outside the scene —
+#   describing what happened rather than putting them inside it.
+#   "The crowd roared" vs "The noise hit before you saw the six."
+#   Every scene-setting sentence must pass: is the reader IN this?
+#
+# Rule 6 — CITATION VOICE
+#   LLM was pasting full credentials mid-sentence on research-heavy topics.
+#   "Dr. Ramesh Kumar, former BCCI analyst and author of three books..."
+#   Breaks reading flow. The fact matters. The CV doesn't.
+#
+# KNOWN LIMITATIONS
+# -----------------
+# These rules fight AI patterns but don't enforce simple English.
+# A blog can follow all 6 rules and still sound over-engineered
+# because the LLM defaults to complex vocabulary and stacked metaphors.
+# That gap is addressed in v2 with simplicity rules and flow rules.
+#
+# EVAL RESULTS (3 controlled experiments, Dec 8 2026)
+# ---------------------------------------------------
+# topics tested  : MS Dhoni, Why India startup ecosystem slowing, Philosophy of Stoicism
+# avg score      : 8.2 / 10
+# avg cliches    : not measured in v1
+# readability    : felt complex — user reported "complicated English"
+# metaphor issue : stacked metaphors in same sentence (identified post-eval)
+#
+# WHAT CHANGED GOING INTO v2
+# --------------------------
+# Added 4 new rules based on user feedback and PDF blog review:
+#   - SIMPLE ENGLISH: one idea per sentence, plain words first
+#   - ONE METAPHOR PER SECTION: no stacking competing images
+#   - FLOW: each paragraph does one job, conversational anchors allowed
+#   - NO CINEMATIC GENERALIZATIONS: reader-in-the-scene, not invented atmosphere
+# ─────────────────────────────────────────────────────────────────────────────
+
+UNIVERSAL WRITING RULES (apply to every sentence you write):
+
+1. NO DOUBLE-TAP: Write the insight once. Then move on.
+   If the sentence after your point restates the same idea in different words — delete it.
+   Trust the first sentence. The reader got it.
+
+2. NO THROAT-CLEARING: Delete any sentence that opens with:
+   "This shows...", "It is worth noting...", "As we can see...", "This means that...",
+   "What this tells us...", "This demonstrates...", "This reveals..."
+   These announce the paragraph's conclusion instead of earning it.
+
+3. NO SIGNIFICANCE ANNOUNCEMENTS: Delete sentences like:
+   "This is crucial", "This is key", "This is remarkable", "This is significant."
+   The paragraph before it should make the reader feel it — without being told.
+
+4. RHYTHM: Never three consecutive sentences at the same length.
+   Vary deliberately. Short sentences land. Use them.
+
+5. VISUALIZATION: Don't describe what happens. Put the reader inside it.
+   The reader is not watching a scene — they are living it.
+   Every scene-setting sentence must pass: is the reader IN this, or watching it?
+
+6. CITATION VOICE: Embed sources minimally.
+   Use "one analyst noted" or "research found" — never paste full name + credential mid-sentence.
+   The fact matters. The CV doesn't.

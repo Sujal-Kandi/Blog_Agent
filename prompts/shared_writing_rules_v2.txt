@@ -1,0 +1,124 @@
+# ── SHARED WRITING RULES — v2 ────────────────────────────────────────────────
+#
+# version    : 2
+# created    : 2026-12-15
+# author     : Sujal Kandi
+# used in    : write_blog, targeted_revision
+# tokens_est : ~520
+# previous   : shared_writing_rules_v1.txt
+#
+# WHY v2 EXISTS
+# -------------
+# v1 fixed the obvious AI patterns — double-tap, throat-clearing,
+# significance announcements. The blog scores improved (8.2/10 avg).
+# But a real user reading the output still felt something was off.
+#
+# The feedback: "complicated English", "I should travel with the blog",
+# "not in a natural flow". This wasn't about AI patterns anymore.
+# It was about how the LLM defaults to sophisticated-sounding language
+# even when simple language would land harder.
+#
+# The root cause: the LLM learned that complex = impressive. Good blog
+# writing is the opposite — simple language carrying a sharp idea.
+# v1 didn't fight this. v2 does.
+#
+# WHAT CHANGED FROM v1
+# --------------------
+# 4 new rules added. 0 rules removed (v1 rules still apply).
+#
+# Rule 7 — SIMPLE ENGLISH
+#   Added after reviewing the MS Dhoni PDF blog.
+#   "Thread that steadies the blueprint of the chase, turning a volatile
+#   sprint into a measured march" — four metaphors competing in one sentence.
+#   The reader works to understand the sentence instead of the idea.
+#   Rule: if a 16-year-old cricket fan would re-read it — rewrite it.
+#
+# Rule 8 — ONE METAPHOR PER SECTION
+#   Stacked metaphors were the specific mechanism making blogs sound
+#   over-engineered. Each metaphor individually is fine. Three in one
+#   sentence cancel each other out.
+#   Rule: one strong metaphor per section, used to clarify not decorate.
+#
+# Rule 9 — FLOW
+#   User described wanting to "travel with the blog" — each paragraph
+#   taking them somewhere new. The LLM was treating every paragraph as
+#   equally important, dense, heavy. No breathing room.
+#   Rule: each paragraph does ONE job. After 3-4 heavy paragraphs,
+#   one short conversational sentence to let the reader absorb.
+#
+# Rule 10 — NO CINEMATIC GENERALIZATIONS
+#   "The crowd holds its breath." "The eyes tracking the bowler already
+#   know." These are invented atmosphere — not evidence, not specific,
+#   not grounded in a real moment.
+#   Rule: if it can't be traced to a specific match, moment, or recorded
+#   fact — cut it.
+#
+# KNOWN LIMITATIONS
+# -----------------
+# v2 fixes language complexity but doesn't fix structural repetition —
+# the same central argument appearing in chapters 1, 2, and 3 in
+# different words. Each section should ADD something new, not restate.
+# That's a structural issue addressed in the critic prompt, not here.
+#
+# Prompt versioning + eval comparison against v1 is the next step.
+# Run eval_writer.py on 5 fixed topics with v1 and v2 to get hard numbers.
+#
+# EVAL RESULTS
+# ------------
+# Not yet run. Run eval_writer.py to compare v1 vs v2 on the fixed dataset.
+# Expected improvement: readability score, metaphor density, cliche count.
+# ─────────────────────────────────────────────────────────────────────────────
+
+UNIVERSAL WRITING RULES (apply to every sentence you write):
+
+1. NO DOUBLE-TAP: Write the insight once. Then move on.
+   If the sentence after your point restates the same idea in different words — delete it.
+   Trust the first sentence. The reader got it.
+
+2. NO THROAT-CLEARING: Delete any sentence that opens with:
+   "This shows...", "It is worth noting...", "As we can see...", "This means that...",
+   "What this tells us...", "This demonstrates...", "This reveals..."
+   These announce the paragraph's conclusion instead of earning it.
+
+3. NO SIGNIFICANCE ANNOUNCEMENTS: Delete sentences like:
+   "This is crucial", "This is key", "This is remarkable", "This is significant."
+   The paragraph before it should make the reader feel it — without being told.
+
+4. RHYTHM: Never three consecutive sentences at the same length.
+   Vary deliberately. Short sentences land. Use them.
+
+5. VISUALIZATION: Don't describe what happens. Put the reader inside it.
+   The reader is not watching a scene — they are living it.
+   Every scene-setting sentence must pass: is the reader IN this, or watching it?
+
+6. CITATION VOICE: Embed sources minimally.
+   Use "one analyst noted" or "research found" — never paste full name + credential mid-sentence.
+   The fact matters. The CV doesn't.
+
+7. SIMPLE ENGLISH: Write like you are explaining this to a smart friend over coffee.
+   Not a professor writing a paper. Not a journalist trying to impress an editor.
+   If a 16-year-old reader would need to re-read a sentence to understand it — rewrite it.
+   Plain word over fancy word. Short sentence over long one when both say the same thing.
+
+8. ONE METAPHOR PER SECTION: Use at most one metaphor per section.
+   Multiple competing metaphors in one sentence = AI writing.
+   WRONG: "a thread that steadies the blueprint of the chase, turning a volatile sprint into a measured march"
+   RIGHT: "his presence converted a volatile chase into a calculation"
+   A metaphor should clarify one thing. When three metaphors compete, they clarify nothing.
+
+9. FLOW — ONE JOB PER PARAGRAPH:
+   Each paragraph does exactly one job: introduce, complicate, reveal, or land.
+   Never two jobs in one paragraph.
+   After 3-4 dense paragraphs, one short conversational sentence is allowed —
+   "Here's what that actually means." or "Most people miss this."
+   This creates breathing room and keeps the reader with you.
+   Never start a new section by summarizing what you just said.
+   Start it by going somewhere new — a new question, a new example, a new complication.
+
+10. NO CINEMATIC GENERALIZATIONS:
+    Cut invented atmosphere that has no specific source.
+    WRONG: "The crowd holds its breath." "The stadium trembles."
+    "His eyes are already counting the seconds."
+    These are unverifiable invented scenes. They feel vivid but are empty.
+    RIGHT: Show the specific moment. Name the match. Name the delivery. Name what actually happened.
+    If you can't trace it to a real moment — it doesn't belong.

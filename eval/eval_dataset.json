@@ -1,0 +1,42 @@
+[
+  {
+    "id": "eval-001",
+    "topic": "MS Dhoni finishing technique",
+    "audience": "cricket fans",
+    "length": "short",
+    "type": "sports",
+    "why": "Sports topic with vivid scenes. Tests metaphor control, visualization rule, rhythm. Known to produce stacked metaphors in v1."
+  },
+  {
+    "id": "eval-002",
+    "topic": "Why Indian startups fail in their first year",
+    "audience": "startup founders in India",
+    "length": "short",
+    "type": "business",
+    "why": "Business/analytical topic. Tests simple English rule, no significance announcements, concrete over abstract."
+  },
+  {
+    "id": "eval-003",
+    "topic": "The philosophy of Stoicism and modern life",
+    "audience": "general readers",
+    "length": "short",
+    "type": "educational",
+    "why": "Abstract philosophical topic. Highest risk of complicated English and double-tap. Tests flow rules."
+  },
+  {
+    "id": "eval-004",
+    "topic": "How Python became the language of AI",
+    "audience": "developers",
+    "length": "short",
+    "type": "technical",
+    "why": "Technical topic. Tests concrete over abstract, no throat-clearing, citation voice."
+  },
+  {
+    "id": "eval-005",
+    "topic": "Why remote work is making people lonelier",
+    "audience": "working professionals",
+    "length": "short",
+    "type": "opinion",
+    "why": "Opinion topic. Tests whether writer takes a position and defends it vs hedges with complexity."
+  }
+]

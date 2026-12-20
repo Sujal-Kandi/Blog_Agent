@@ -245,7 +245,30 @@ LENGTH_GUIDE = {
 # Any rule added here automatically applies to all three output nodes.
 # ═══════════════════════════════════════════════════════════════════════════════
 
-SHARED_WRITING_RULES = """
+# ── Prompt version switch ─────────────────────────────────────────────────────
+# Set PROMPT_VERSION env var to load a specific version from prompts/ folder.
+# Default is v1 (the hardcoded rules below) for backward compatibility.
+# To run v2: set PROMPT_VERSION=v2 before starting the server or eval.
+#
+# Example:
+#   PROMPT_VERSION=v2 python eval/eval_writer.py --version v2
+#
+_PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v1")
+_PROMPTS_DIR = os.path.join(os.path.dirname(__file__), "prompts")
+
+def _load_writing_rules(version: str) -> str:
+    """Load writing rules from prompts/ folder for the given version."""
+    path = os.path.join(_PROMPTS_DIR, f"shared_writing_rules_{version}.txt")
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            content = f.read()
+        # Strip header comments (lines starting with #)
+        lines = [l for l in content.split("\n") if not l.startswith("#")]
+        return "\n".join(lines).strip()
+    return None
+
+
+SHARED_WRITING_RULES = _load_writing_rules(_PROMPT_VERSION) or """
 UNIVERSAL WRITING RULES (apply to every sentence you write):
 
 1. NO DOUBLE-TAP: Write the insight once. Then move on.

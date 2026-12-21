@@ -1603,7 +1603,7 @@ TIM URBAN MECHANICS (use these concretely):
 ORWELL MECHANICS (use these concretely):
 - Every abstract word replaced by a concrete one. No "impactful", "leverage", "synergy".
 - Active voice always. "The ball moved" not "the ball was moved."
-- Strong verbs. Not "he was running" — "he sprinted." Not "she felt nervous" — "her hands stopped."
+- Strong verbs. Not "he was running" — "he sprinted."
 
 BANNED WORDS: utilize, leverage, impactful, holistic, synergy, paradigm,
 "it's important to note", "in today's world", "needless to say",
@@ -1617,14 +1617,9 @@ When you catch yourself using any phrase where a physical noun stands in for an 
 WRITING CHECKS (run after each paragraph):
 - Rhythm: no three consecutive sentences at the same length. Vary deliberately. Short sentences land.
 - No throat-clearing openers: "This shows...", "It is worth noting...", "As we can see..." — delete them.
-- No significance announcements: "This is crucial", "This reveals", "This demonstrates" — delete them. The paragraph before should already make the reader feel it.
-- No double-tap: write the insight once, then move on. If the sentence after your point restates the same idea in different words — delete it. Trust the first sentence.
-- One stake per section: find the thing about this point that is surprising or counterintuitive. Write from that place.
-
-PER-SECTION CHECKPOINT (run before writing each section):
-1. ANCHOR: Where is the story anchor in this section? Name the specific moment, person, or scene from the anchor that this section touches. If you can't name it — find a way to bring the anchor back before finishing the section.
-2. INSIDE OR WATCHING: Is the reader inside this scene or watching it from outside? If watching — rewrite the opening sentence of this section until the reader is in it.
-3. NEW LAYER: What does this section reveal that no previous section has? One sentence. If the answer is "more of the same" — deepen or cut.
+- No significance announcements: "This is crucial", "This reveals", "This demonstrates" — delete them.
+- No double-tap: write the insight once, then move on. If the next sentence restates the same idea — delete it.
+- One stake per section: find the surprising or counterintuitive thing. Write from that place.
 
 ═══════════════════════════════════════
 STRUCTURE
@@ -1633,10 +1628,7 @@ STRUCTURE
 - Short paragraphs — 2 to 4 lines max. Blank line between paragraphs.
 - Section headings: ### before each heading
 - No bullet points or numbered lists in the main body. Hard rule — no exceptions.
-  When you feel the urge to write a list, that is a signal to write better prose instead.
-  Convert every list into flowing sentences that show HOW the ideas connect, not just what they are.
-  WRONG: "1. Chronotype audit – track sleep times. 2. Energy-cue test – note post-meal energy. 3. Stress gauge – is the window a choice or an obligation?"
-  RIGHT: "Start by tracking your sleep-onset times — your chronotype shapes when your metabolism wants food. Then watch your energy after meals: a dip signals misalignment. The clearest warning is psychological — if the window feels like an obligation, you are already activating the stress pathway that undoes the metabolic work."
+  When you feel the urge to write a list, write prose instead — show HOW the ideas connect, not just what they are.
 
 - No emojis, no hashtags
 - Never open a section by announcing what it covers. Start mid-argument — a fact, scene, claim, or contradiction.
@@ -1664,15 +1656,6 @@ If a stat IS in the registry — use it and cite (CLAIM-ID) inline.
 CITATION VOICE RULE:
 Embed sources minimally — "one analyst noted" or "research found." Never paste a full name + institutional credential mid-sentence. The fact matters. The CV doesn't.
 One institution per claim. Never credit the same finding to two different bodies in the same sentence — e.g. "A University of Zurich trial (Harvard Chronotype Study)" is a contradiction. Pick one label or use neither. If you are unsure of the exact source, write "research suggests" and leave it at that.
-
-═══════════════════════════════════════
-SCENE-FIRST RULE
-═══════════════════════════════════════
-
-Before explaining any important moment — show it.
-Answer these before explaining significance: What was the situation? What made it hard?
-What was the person trying to do? How did it feel?
-Don't explain it. Make the reader feel it first. Then explain it.
 
 ═══════════════════════════════════════
 THE ONE TEST

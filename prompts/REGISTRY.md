@@ -10,7 +10,7 @@ Never edit a prompt in-place without creating a new version file first.
 
 | Prompt | Active Version | File | Used In |
 |---|---|---|---|
-| Shared Writing Rules | v2 | shared_writing_rules_v2.txt | write_blog, targeted_revision |
+| Shared Writing Rules | v3 | shared_writing_rules_v3.txt | write_blog, targeted_revision |
 
 ---
 
@@ -22,6 +22,7 @@ Never edit a prompt in-place without creating a new version file first.
 |---|---|---|
 | v1 | 2026-10-01 | Initial — 6 rules fighting core AI patterns (double-tap, throat-clearing, etc.) |
 | v2 | 2026-12-15 | Added 4 rules after user feedback — simple English, one metaphor per section, flow, no cinematic generalizations |
+| v3 | 2026-12-21 | Added 2 rules fixing sentence-level complexity — ONE IDEA PER SENTENCE + EARN THE DECORATION. Root cause: LLM loads every sentence with multiple ideas and decoration. v2 said "simple English" but didn't tell the LLM HOW. v3 gives the exact mechanism. |
 
 ---
 

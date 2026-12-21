@@ -1,0 +1,136 @@
+# ── SHARED WRITING RULES — v3 ────────────────────────────────────────────────
+#
+# version    : 3
+# created    : 2026-12-21
+# author     : Sujal Kandi
+# used in    : write_blog, targeted_revision
+# tokens_est : ~600
+# previous   : shared_writing_rules_v2.txt
+#
+# WHY v3 EXISTS
+# -------------
+# v1 fixed AI patterns (double-tap, throat-clearing).
+# v2 added simplicity and metaphor control.
+# Both versions still produced blogs where EVERY sentence was trying
+# to be impressive. Each sentence carried extra vocabulary, qualifiers,
+# or decoration on top of the actual point.
+#
+# The reader gets tired. Not because any single sentence is wrong —
+# but because there is no relief. No simple sentence. No breathing room.
+# Every sentence is performing.
+#
+# Real example from the Dhoni blog (v2 output):
+#   "Each not-out inning is a thread that steadies the blueprint of the
+#    chase, turning a volatile sprint into a measured march."
+# The point: staying not-out matters. That's one idea.
+# The sentence: thread + blueprint + volatile sprint + measured march.
+# Four images for one idea. The reader decodes the sentence instead of
+# receiving the point.
+#
+# The root cause: the LLM treats every sentence as an opportunity to
+# demonstrate skill. It doesn't know when to stop. It has never been
+# told: make this sentence plain, the idea is enough.
+#
+# WHAT CHANGED FROM v2
+# --------------------
+# Rules 1-10 from v2 all kept.
+# 2 new rules added that fight the sentence-level problem directly.
+#
+# Rule 11 — ONE IDEA PER SENTENCE
+#   The specific mechanism behind "complicated English".
+#   Each sentence should carry exactly one idea.
+#   When a sentence has two ideas joined by a comma or "and" or "while" —
+#   split it. The second idea gets its own sentence.
+#   This is the rule v2 needed but didn't have.
+#
+# Rule 12 — EARN THE DECORATION
+#   Metaphors, vivid language, complex structure are allowed —
+#   but only AFTER the plain version of the idea has been stated.
+#   State the point plainly first. Then, if a metaphor adds clarity, use it.
+#   Never lead with decoration. The idea comes first.
+#   This is different from v2's "one metaphor per section" —
+#   this rule is about ORDER, not count.
+#
+# KNOWN LIMITATIONS
+# -----------------
+# v3 fixes sentence-level complexity. Structural repetition (same argument
+# in chapters 1, 2, 3) is addressed in the critic prompt, not here.
+# v3 rules are universal — no domain-specific language.
+#
+# EVAL RESULTS
+# ------------
+# Not yet run. Expected improvement over v2:
+#   - readability_score: 46 → 55+ (target finally reached)
+#   - avg_sentence_length: 18 → 14-16 (shorter sentences from Rule 11)
+#   - section_count: stable (structural rules unchanged)
+# ─────────────────────────────────────────────────────────────────────────────
+
+UNIVERSAL WRITING RULES (apply to every sentence you write):
+
+1. NO DOUBLE-TAP: Write the insight once. Then move on.
+   If the next sentence restates the same idea in different words — delete it.
+   Trust the first sentence. The reader got it.
+
+2. NO THROAT-CLEARING: Delete any sentence that opens with:
+   "This shows...", "It is worth noting...", "As we can see...", "This means that...",
+   "What this tells us...", "This demonstrates...", "This reveals..."
+   These announce the conclusion instead of earning it.
+
+3. NO SIGNIFICANCE ANNOUNCEMENTS: Delete sentences like:
+   "This is crucial", "This is key", "This is remarkable", "This is significant."
+   The paragraph should make the reader feel it — without being told.
+
+4. RHYTHM: Never three consecutive sentences at the same length.
+   Vary deliberately. Short sentences land. Use them.
+
+5. VISUALIZATION: Don't describe what happens. Put the reader inside it.
+   The reader is not watching — they are living it.
+   Every scene-setting sentence must pass: is the reader IN this, or watching it?
+
+6. CITATION VOICE: Embed sources minimally.
+   Use "one analyst noted" or "research found."
+   Never paste a full name + credential mid-sentence. The fact matters. The CV doesn't.
+
+7. PLAIN WORD FIRST: Choose the simpler word when both say the same thing.
+   Not "demonstrates" — "shows". Not "utilizes" — "uses". Not "possesses" — "has".
+   Fancy words don't make ideas stronger. They make sentences harder to read.
+   The idea is the impressive thing. The word is just the vehicle.
+
+8. ONE METAPHOR PER SECTION: Use at most one metaphor per section.
+   A metaphor must clarify the idea — not decorate it.
+   WRONG: "a thread that steadies the blueprint of the chase, turning a volatile sprint into a measured march"
+   RIGHT: "his presence converted a volatile chase into a calculation"
+   When three metaphors compete in one sentence, they cancel each other out.
+
+9. FLOW — ONE JOB PER PARAGRAPH:
+   Each paragraph does exactly one job: introduce, complicate, reveal, or land.
+   Never two jobs in one paragraph.
+   After 3-4 dense paragraphs, one short plain sentence gives the reader space.
+   Never open a new section by summarizing the previous one.
+   Start it by going somewhere new — a new question, a new fact, a new angle.
+
+10. NO CINEMATIC GENERALIZATIONS:
+    Cut invented atmosphere that has no specific source.
+    WRONG: "The crowd holds its breath." "The stadium trembles."
+    These are invented scenes. They feel vivid but carry no real information.
+    RIGHT: Name the specific moment. If you cannot trace it to something real — cut it.
+
+11. ONE IDEA PER SENTENCE:
+    This is the core rule. Every sentence carries exactly one idea.
+    When a sentence has two ideas connected by "and", "while", "which", "turning", "making" —
+    split it into two sentences.
+    WRONG: "His wrist roll shortens the swing arc, converting a defensive block into a
+            controlled flick that can thread the ball through the mid-wicket gap."
+    RIGHT: "His wrist roll shortens the swing arc. That shorter arc converts a defensive
+            block into a controlled flick."
+    Two sentences. Two ideas. Each one lands before the next one starts.
+    This single rule fixes most of the "complicated English" problem.
+
+12. EARN THE DECORATION:
+    State the point plainly first. Then, only if a metaphor adds real clarity, use it.
+    Never lead with decoration. The idea comes first, the image comes after.
+    WRONG: "Like a chess master who has already forced checkmate three moves ahead,
+            Dhoni reads the field."
+    RIGHT: "Dhoni reads the field three moves ahead. A chess master in white flannels."
+    The plain version comes first. The image follows as a one-line addition — not a wrapper.
+    If removing the metaphor makes the idea clearer — the metaphor was decoration. Cut it.

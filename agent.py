@@ -1261,7 +1261,15 @@ def write_blog(topic: str, audience: str, plan: str, research_data: str, memory:
     # Cap research inputs to avoid 413 token errors.
     # write_blog has the heaviest prompt (~3 000 tokens of instructions) so
     # input budgets are kept tight. Total target: ≤ 10 000 prompt chars.
-    verified_facts_input = verified_facts[:3_500] if verified_facts else ""
+    #
+    # Dossier compression: strip the WRITER RULES block from the dossier before
+    # passing it — those rules are already in the writer prompt separately.
+    # Saves ~500 chars with zero quality loss (writer sees the rules once, not twice).
+    _facts_to_pass = verified_facts or ""
+    _writer_rules_marker = "── WRITER RULES ──"
+    if _writer_rules_marker in _facts_to_pass:
+        _facts_to_pass = _facts_to_pass[:_facts_to_pass.index(_writer_rules_marker)].rstrip()
+    verified_facts_input = _facts_to_pass[:3_500] if _facts_to_pass else ""
     plan_input           = plan[:2_000]           if plan           else ""
 
     # Extract topic type from strategy plan for adaptive mechanic weighting
@@ -1444,7 +1452,7 @@ Do not change it. Do not add "Introduction" before it. The blog starts with this
     if insights and insights.strip():
         insights_section = f"""
 CORE INSIGHTS TO BUILD THE BLOG AROUND:
-{insights[:1_200]}
+{insights[:900]}
 
 One of these should be the spine of the whole blog. Pick the one that fits best and develop it deeply.
 Don't just mention all three and move on — choose one as the central argument and let the others support it.
@@ -1681,7 +1689,7 @@ Your job is to write every section fully — but stop before writing any kind of
 summary, or closing thought. End your last section mid-argument if needed.
 The ending generator will close the blog. You close each section. Not the blog.
 """
-    result = _invoke(prompt, temperature=0.65, _caller="audit_facts")
+    result = _invoke(prompt, temperature=0.65, _caller="write_blog")
     logger.info(f"[WRITER] Done | topic_type={topic_type} | duration={time.time()-start:.1f}s | words={len(result.split())}")
     return result
 
@@ -1775,7 +1783,28 @@ def audit_facts(blog: str, dossier: str, topic: str) -> str:
 
     # Deduplicate sentences
     sentences_to_fix = list(dict.fromkeys(sentences_to_fix))
-    sentences_block = "\n".join(f"- {s}" for s in sentences_to_fix[:15])  # cap at 15
+
+    # ── Token budget guard ────────────────────────────────────────────────────
+    # audit_facts prompt template (topic + unverified list + instructions) is
+    # ~400 chars. Each sentence can be 100-200 chars on rich topics.
+    # groq_limit=8000 tokens → 32,000 chars total. Reserve 28,000 for the
+    # prompt template + response headroom. Hard cap sentences_block at 3,000
+    # chars so the full prompt stays well under 6,000 tokens.
+    MAX_SENTENCES_BLOCK_CHARS = 3_000
+    truncated_sentences: list[str] = []
+    total_chars = 0
+    for s in sentences_to_fix[:15]:  # count cap still applies
+        line = f"- {s}"
+        if total_chars + len(line) > MAX_SENTENCES_BLOCK_CHARS:
+            break
+        truncated_sentences.append(line)
+        total_chars += len(line) + 1  # +1 for newline
+    sentences_block = "\n".join(truncated_sentences)
+
+    logger.info(
+        f"[AUDIT] Sentences to fix: {len(sentences_to_fix)} total, "
+        f"{len(truncated_sentences)} included | block_chars={len(sentences_block)}"
+    )
 
     prompt = f"""
 You are a surgical editor. Remove ONLY the unverified numbers from these specific sentences.

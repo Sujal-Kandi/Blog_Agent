@@ -1681,7 +1681,7 @@ Your job is to write every section fully — but stop before writing any kind of
 summary, or closing thought. End your last section mid-argument if needed.
 The ending generator will close the blog. You close each section. Not the blog.
 """
-    result = _invoke(prompt, temperature=0.65, _caller="audit_facts")
+    result = _invoke(prompt, temperature=0.65, _caller="write_blog")
     logger.info(f"[WRITER] Done | topic_type={topic_type} | duration={time.time()-start:.1f}s | words={len(result.split())}")
     return result
 

@@ -253,7 +253,7 @@ LENGTH_GUIDE = {
 # Example:
 #   PROMPT_VERSION=v2 python eval/eval_writer.py --version v2
 #
-_PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v1")
+_PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v3")
 _PROMPTS_DIR = os.path.join(os.path.dirname(__file__), "prompts")
 
 def _load_writing_rules(version: str) -> str:
@@ -1256,7 +1256,7 @@ def write_blog(topic: str, audience: str, plan: str, research_data: str, memory:
     start = time.time()
     verified_facts = facts if facts is not None else research_data
     length_instruction = LENGTH_GUIDE.get(length, LENGTH_GUIDE["medium"])
-    gap_section = f"\nCompetitor Gap — what existing articles miss (address this angle):\n{gap}\n" if gap else ""
+    gap_section = f"\nCompetitor Gap — what existing articles miss (address this angle):\n{gap[:300]}\n" if gap else ""
 
     # Cap research inputs to avoid 413 token errors.
     # write_blog has the heaviest prompt (~3 000 tokens of instructions) so
@@ -1483,13 +1483,13 @@ Don't just mention all three and move on — choose one as the central argument 
             # Compose from extracted sections with tight individual caps
             narrative_body = ""
             if part2_text:
-                narrative_body += part2_text[:1_800] + "\n\n"
+                narrative_body += part2_text[:1_200] + "\n\n"
             if part3_text:
-                narrative_body += part3_text[:1_800]
+                narrative_body += part3_text[:1_200]
             narrative_body = narrative_body.strip()
         else:
-            # Fallback: no PART markers found — send full narrative up to 3 600 chars
-            narrative_body = narrative[:3_600]
+            # Fallback: no PART markers found — send full narrative up to 2_400 chars
+            narrative_body = narrative[:2_400]
 
         # Extract STORY ANCHOR — the concrete thread the writer must return to
         anchor_match = _re2.search(r'STORY ANCHOR:\s*([^\n]+)', narrative, _re2.IGNORECASE)
@@ -1672,6 +1672,28 @@ Your job is to write every section fully — but stop before writing any kind of
 summary, or closing thought. End your last section mid-argument if needed.
 The ending generator will close the blog. You close each section. Not the blog.
 """
+
+    # ── Hard prompt guard — permanent 413 prevention ─────────────────────────
+    # If prompt exceeds 24,000 chars (~6,000 tokens), trim verified_facts_input
+    # and rebuild. Fires only on extreme rich topics. Zero quality regression —
+    # writer still has plan, narrative, insights, voice, and rules intact.
+    _MAX_PROMPT_CHARS = 24_000
+    if len(prompt) > _MAX_PROMPT_CHARS:
+        overage = len(prompt) - _MAX_PROMPT_CHARS
+        new_facts_len = max(500, len(verified_facts_input) - overage - 200)
+        logger.warning(
+            f"[WRITER] Prompt too large ({len(prompt)} chars) — "
+            f"trimming dossier {len(verified_facts_input)} → {new_facts_len} chars"
+        )
+        verified_facts_input = verified_facts_input[:new_facts_len]
+        # Rebuild with trimmed dossier
+        prompt = prompt.replace(
+            prompt[prompt.find("RESEARCH DOSSIER — FACTS YOU CAN USE:"):
+                   prompt.find("\nPAST CONTEXT:")],
+            f"RESEARCH DOSSIER — FACTS YOU CAN USE:\n{verified_facts_input}\n"
+        )
+        logger.info(f"[WRITER] Prompt after trim: {len(prompt)} chars")
+
     result = _invoke(prompt, temperature=0.65, _caller="write_blog")
     logger.info(f"[WRITER] Done | topic_type={topic_type} | duration={time.time()-start:.1f}s | words={len(result.split())}")
     return result

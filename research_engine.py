@@ -242,6 +242,28 @@ class ClaimRegistry:
         single      = [e for e in self.entries if e.confidence == "single_source"]
         disputed    = [e for e in self.entries if e.confidence == "disputed"]
 
+        # Token budget cap — writer never uses more than 10 claims anyway.
+        # Rich topics (Dhoni, Kohli) produce 15-20 claims → registry_section
+        # grows unchecked and contributes to 413. Cap confirmed+single to 10 total,
+        # prioritising confirmed claims. Disputed capped at 3.
+        MAX_CLAIMS = 10
+        total_shown = 0
+        confirmed_shown = []
+        single_shown = []
+        for e in confirmed:
+            if total_shown >= MAX_CLAIMS:
+                break
+            confirmed_shown.append(e)
+            total_shown += 1
+        for e in single:
+            if total_shown >= MAX_CLAIMS:
+                break
+            single_shown.append(e)
+            total_shown += 1
+        confirmed = confirmed_shown
+        single    = single_shown
+        disputed  = disputed[:3]
+
         if confirmed:
             lines.append("── CONFIRMED (safe to state as fact) ──")
             for e in confirmed:

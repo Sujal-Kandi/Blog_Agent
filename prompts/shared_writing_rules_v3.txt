@@ -78,3 +78,19 @@ UNIVERSAL WRITING RULES (apply to every sentence you write):
     WRONG: "Like a chess master forcing checkmate, Dhoni reads the field."
     RIGHT: "Dhoni reads the field three moves ahead. A chess master in white flannels."
     If removing the image makes the idea clearer — it was decoration. Cut it.
+
+13. EVIDENCE BEFORE INTERPRETATION: Every factual paragraph follows this order:
+    1. State the claim (what you're arguing)
+    2. Give the evidence (a real match, stat, or event — use CLAIM-ID if available)
+    3. Explain what the evidence shows
+    4. State your interpretation
+
+    WRONG: "Dhoni's mental scaffolding converts pressure into precision. His invisible
+            balance board keeps the chase calculation alive."
+    RIGHT: "Dhoni's finishing was not about boundaries alone. In the 2011 World Cup
+            final he remained unbeaten on 91, completing the chase himself (CLAIM-001).
+            That innings shows a batter who took responsibility for finishing, not just
+            contributing. The evidence is in the scorecard — not in his psychology."
+
+    One citation covers all four sentences when they explain the same piece of evidence.
+    Interpretation without evidence is an opinion — label it as one, or cut it.

@@ -243,25 +243,34 @@ class ClaimRegistry:
         disputed    = [e for e in self.entries if e.confidence == "disputed"]
 
         # Token budget cap — writer never uses more than 10 claims anyway.
-        # Rich topics (Dhoni, Kohli) produce 15-20 claims → registry_section
-        # grows unchecked and contributes to 413. Cap confirmed+single to 10 total,
-        # prioritising confirmed claims. Disputed capped at 3.
+        # Rich topics produce 15-20 claims → registry_section grows unchecked.
+        # Cap at 10 total, but prioritise by claim_type so the most valuable
+        # claims reach the writer regardless of topic domain.
+        #
+        # Priority order (universal — works for any topic):
+        #   1. event  — specific dated occurrences (most concrete anchors)
+        #   2. stat   — numbers and measurements
+        #   3. quote  — direct words from a real person
+        #   4. general — background facts (least specific)
+        #
+        # Within each type: confirmed before single_source.
+        # This ensures "2011 World Cup final" beats "bats right-handed",
+        # "Python 3 launched in 2008" beats "Python is popular",
+        # "startup failure rate is 90%" beats "startups are hard".
+        CLAIM_TYPE_PRIORITY = {"event": 0, "stat": 1, "quote": 2, "general": 3}
         MAX_CLAIMS = 10
-        total_shown = 0
-        confirmed_shown = []
-        single_shown = []
-        for e in confirmed:
-            if total_shown >= MAX_CLAIMS:
-                break
-            confirmed_shown.append(e)
-            total_shown += 1
-        for e in single:
-            if total_shown >= MAX_CLAIMS:
-                break
-            single_shown.append(e)
-            total_shown += 1
-        confirmed = confirmed_shown
-        single    = single_shown
+
+        all_candidates = confirmed + single  # confirmed already prioritised over single
+        # Sort by: confidence (confirmed first) then claim_type priority
+        all_candidates.sort(
+            key=lambda e: (
+                0 if e.confidence == "confirmed" else 1,
+                CLAIM_TYPE_PRIORITY.get(e.claim_type, 4)
+            )
+        )
+        top_claims = all_candidates[:MAX_CLAIMS]
+        confirmed = [e for e in top_claims if e.confidence == "confirmed"]
+        single    = [e for e in top_claims if e.confidence == "single_source"]
         disputed  = disputed[:3]
 
         if confirmed:

@@ -1552,6 +1552,14 @@ WRITING STRATEGY:
 RESEARCH DOSSIER — FACTS YOU CAN USE:
 {verified_facts_input}
 
+VERIFIED CLAIMS — USE THESE FIRST:
+{registry_section}
+
+BLACKLISTED — only write these if a CLAIM-ID exists above:
+  ✗ Specific scores, results, over outcomes, direct quotes, named event + scoreline
+If no CLAIM-ID — describe the pattern, not the specific instance.
+If a stat IS in the registry — use it and cite (CLAIM-ID) inline.
+
 PAST CONTEXT:
 {memory[:800] if memory else ""}
 
@@ -1641,21 +1649,6 @@ Every section introduces something new. Once a match or idea is used — it's do
 ONE MATCH = ONE SECTION. After that, one-clause reference only. Never re-explain.
 Before writing each section ask: "What does this introduce that nothing before it has?"
 If the answer is nothing new — deepen the existing idea or move on entirely.
-
-═══════════════════════════════════════
-FACT RULES — CLAIM-FIRST WRITING
-═══════════════════════════════════════
-
-{registry_section}
-
-BLACKLISTED — only write these if a CLAIM-ID exists above:
-  ✗ Specific scores, results, over outcomes, direct quotes, named event + scoreline
-If no CLAIM-ID — describe the pattern, not the specific instance.
-If a stat IS in the registry — use it and cite (CLAIM-ID) inline.
-
-CITATION VOICE RULE:
-Embed sources minimally — "one analyst noted" or "research found." Never paste a full name + institutional credential mid-sentence. The fact matters. The CV doesn't.
-One institution per claim. Never credit the same finding to two different bodies in the same sentence — e.g. "A University of Zurich trial (Harvard Chronotype Study)" is a contradiction. Pick one label or use neither. If you are unsure of the exact source, write "research suggests" and leave it at that.
 
 ═══════════════════════════════════════
 THE ONE TEST
